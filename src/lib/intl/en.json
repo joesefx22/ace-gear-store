@@ -1,0 +1,378 @@
+{
+  "brand": {
+    "name": "Ace Gear Store",
+    "tagline": "Authentic Padel & Tennis Equipment in Egypt",
+    "authenticity": "Authentic & Carefully Inspected",
+    "fastShipping": "Shipping Across Egypt",
+    "returns14": "14-Day Inspection-Backed Returns"
+  },
+  "nav": {
+    "home": "Home",
+    "padel": "Padel",
+    "tennis": "Tennis",
+    "shoes": "Shoes",
+    "allProducts": "All Gear",
+    "sell": "Sell Gear",
+    "account": "Account",
+    "login": "Sign In",
+    "logout": "Sign Out",
+    "admin": "Admin",
+    "cart": "Cart",
+    "menu": "Menu",
+    "switchLocale": "عربي"
+  },
+  "enums": {
+    "sport": {
+      "padel": "Padel",
+      "tennis": "Tennis",
+      "shoes": "Shoes",
+      "general": "General"
+    },
+    "productType": {
+      "racket": "Racket",
+      "shoes": "Shoes",
+      "bag": "Bag",
+      "balls": "Balls",
+      "grip": "Grip",
+      "accessory": "Accessory"
+    },
+    "condition": {
+      "new": "New",
+      "used": "Used"
+    },
+    "conditionGrade": {
+      "like_new": "Like New",
+      "excellent": "Excellent",
+      "good": "Good",
+      "fair": "Fair"
+    },
+    "specs": {
+      "weightGrams": "Weight",
+      "balance": "Balance",
+      "shape": "Head Shape",
+      "surface": "Face Material",
+      "core": "Core Hardness",
+      "thicknessMm": "Thickness",
+      "headSizeCm2": "Head Size",
+      "lengthCm": "Length",
+      "stringPattern": "String Pattern",
+      "courtType": "Court Surface",
+      "notes": "Notes",
+      "values": {
+        "head_light": "Head Light",
+        "balanced": "Balanced",
+        "head_heavy": "Head Heavy",
+        "round": "Round",
+        "teardrop": "Teardrop",
+        "diamond": "Diamond",
+        "carbon_18k": "18K Carbon",
+        "carbon_12k": "12K Carbon",
+        "carbon_3k": "3K Carbon",
+        "fiberglass": "Fiberglass",
+        "hybrid": "Hybrid",
+        "soft": "Soft EVA",
+        "medium": "Medium EVA",
+        "hard": "Hard EVA",
+        "padel_turf": "Padel Turf",
+        "clay": "Clay",
+        "hard_court": "Hard Court",
+        "all_court": "All Court"
+      }
+    },
+    "orderStatus": {
+      "pending_confirmation": "Pending Confirmation",
+      "confirmed": "Confirmed",
+      "cancelled": "Cancelled",
+      "exception": "Financial Exception"
+    },
+    "paymentStatus": {
+      "unpaid": "Unpaid (COD)",
+      "pending": "Pending Verification",
+      "paid": "Paid",
+      "partially_refunded": "Partially Refunded",
+      "refunded": "Refunded",
+      "failed": "Failed"
+    },
+    "paymentMethod": {
+      "cod": "Cash on Delivery",
+      "instapay": "InstaPay / Bank Transfer",
+      "paymob": "Card / Wallet (Paymob)"
+    },
+    "fulfillmentStatus": {
+      "unfulfilled": "Unfulfilled",
+      "preparing": "Preparing",
+      "ready": "Ready to Ship",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "failed": "Failed / Blocked"
+    },
+    "refundStatus": {
+      "requested": "Requested",
+      "processing": "Processing",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "sellStatus": {
+      "submitted": "Submitted",
+      "under_review": "Under Review",
+      "offer_sent": "Offer Sent",
+      "accepted": "Offer Accepted",
+      "rejected": "Rejected",
+      "item_received": "Received for Inspection",
+      "inspected": "Inspected",
+      "ownership_transferred": "Ownership Transferred",
+      "payout_pending": "Payout Pending",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "returnStatus": {
+      "requested": "Requested",
+      "approved": "Approved — Awaiting Item",
+      "rejected": "Rejected",
+      "item_received": "Received for Inspection",
+      "inspected": "Inspected",
+      "closed": "Closed"
+    }
+  },
+  "hero": {
+    "titleLine1": "Play sharper,",
+    "titleLine2": "hit cleaner.",
+    "subtitle": "Authentic new and inspected pre-owned padel rackets, tennis gear, and court shoes across Egypt.",
+    "searchPlaceholder": "Search rackets, shoes, or brands (Babolat, Adidas)...",
+    "shopNow": "Shop Gear",
+    "sellGear": "Sell Your Gear"
+  },
+  "home": {
+    "sportGateway": {
+      "title": "Shop by Sport",
+      "subtitle": "Live counts from verified warehouse inventory",
+      "productsCount": "{count} items",
+      "explore": "Explore"
+    },
+    "newArrivals": {
+      "title": "New Arrivals",
+      "subtitle": "Latest rackets and court footwear added to the store"
+    },
+    "brands": {
+      "title": "Top Global Brands",
+      "subtitle": "Click any brand to filter the live catalog"
+    },
+    "sources": {
+      "title": "Our Sourcing Network",
+      "subtitle": "Imported directly from verified international partners",
+      "uae": {
+        "country": "UAE (Dubai)",
+        "desc": "Fast dispatch for regional and European releases"
+      },
+      "china": {
+        "country": "China",
+        "desc": "Direct sourcing for verified training gear and accessories"
+      },
+      "usa": {
+        "country": "United States",
+        "desc": "Tour-level tennis frames and limited editions"
+      }
+    },
+    "cta": {
+      "sellTitle": "Got gear collecting dust?",
+      "sellText": "Upload photos privately and receive a fair inspection-backed buyback offer.",
+      "sellBtn": "Start Selling",
+      "customTitle": "Can't find your exact model?",
+      "customText": "Tell us the brand, model, and size — we'll source it directly through our partners.",
+      "customBtn": "Request Custom Gear"
+    }
+  },
+  "shop": {
+    "allProducts": "All Equipment",
+    "allChip": "All",
+    "filters": "Filters",
+    "clearAll": "Clear All",
+    "apply": "Show Results",
+    "showing": "Showing {count} of {total}",
+    "brand": "Brand",
+    "condition": "Condition",
+    "sport": "Sport",
+    "type": "Category",
+    "price": "Price (EGP)",
+    "minPrice": "Min",
+    "maxPrice": "Max",
+    "sortLabel": "Sort:",
+    "sort": {
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "price_asc": "Price: Low to High",
+      "price_desc": "Price: High to Low",
+      "popular": "Popular"
+    },
+    "noProducts": "No matching equipment found",
+    "noProductsHint": "Try adjusting or clearing your filters.",
+    "resetFilters": "Reset Filters",
+    "shoesTitle": "Court Shoes",
+    "shoesSubtitle": "Authentic padel and tennis shoes built for every court surface"
+  },
+  "product": {
+    "specsTitle": "Technical Specifications",
+    "descriptionTitle": "Details",
+    "faqTitle": "FAQ",
+    "reviewsTitle": "Customer Reviews",
+    "noReviewsYet": "No reviews yet — be the first verified buyer to review this item.",
+    "relatedProducts": "Related Gear",
+    "view3d": "Interactive 3D View",
+    "hide3d": "Close 3D View",
+    "selectVariant": "Select Size / Option",
+    "inStock": "In Stock",
+    "onlyLeft": "Only {count} left!",
+    "outOfStock": "Out of Stock",
+    "addToCart": "Add to Cart",
+    "addedToCart": "Added to cart",
+    "quickBuy": "Buy Now — Quick Order",
+    "share": "Share",
+    "linkCopied": "Product link copied",
+    "previousImage": "Previous image",
+    "nextImage": "Next image"
+  },
+  "cart": {
+    "title": "Shopping Cart",
+    "empty": "Your cart is empty",
+    "browse": "Browse Gear",
+    "total": "Subtotal",
+    "checkout": "Proceed to Checkout",
+    "remove": "Remove",
+    "increase": "Increase quantity",
+    "decrease": "Decrease quantity"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "yourCart": "Order Summary",
+    "fullName": "Full Name",
+    "phone": "Mobile Number",
+    "email": "Email Address",
+    "governorate": "Governorate",
+    "address": "Street Address",
+    "address2": "Apartment / Floor / Landmark (optional)",
+    "city": "City / District",
+    "notes": "Delivery Notes (optional)",
+    "paymentMethod": "Payment Method",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "freeShipping": "Free",
+    "total": "Total Due",
+    "placeOrder": "Place Order",
+    "submitting": "Placing order...",
+    "orderSuccess": "Order Placed Successfully",
+    "orderNumber": "Order #{id}",
+    "confirmWhatsApp": "Confirm via Store WhatsApp",
+    "viewGuestOrder": "Track Order Status",
+    "backToShop": "Back to Store",
+    "verifyingPayment": "Verifying payment status with Paymob...",
+    "paymentConfirmed": "Payment confirmed!",
+    "paymentPending": "Payment is still pending verification — please do not retry until confirmed.",
+    "instapayTitle": "Upload InstaPay Transfer Proof",
+    "instapayRef": "Transfer Reference",
+    "instapayHandle": "Sender InstaPay Handle (optional)",
+    "instapayAmount": "Amount Transferred (EGP)",
+    "instapayFile": "Transfer Receipt Image (private & encrypted)",
+    "instapaySubmit": "Submit Proof for Verification",
+    "instapayNote": "Payment is confirmed only after admin verifies funds in the bank statement."
+  },
+  "quickOrder": {
+    "title": "Quick Order (No Account Needed)",
+    "subtitle": "Enter your name and phone number to reserve this item immediately.",
+    "submit": "Reserve & Order Now",
+    "submitting": "Reserving item..."
+  },
+  "reviewForm": {
+    "open": "Write a Review",
+    "title": "Add a Review",
+    "subtitle": "Reviews are restricted to verified buyers.",
+    "fieldTitle": "Review Title",
+    "fieldRating": "Rating",
+    "fieldBody": "Your Experience",
+    "submit": "Submit Review",
+    "submitting": "Submitting...",
+    "cancel": "Cancel",
+    "success": "Thank you! Your review has been published.",
+    "failed": "Failed to submit review"
+  },
+  "sell": {
+    "title": "Sell Your Gear to Ace Gear",
+    "subtitle": "Your uploaded photos stay private and are never published until inspection & approval.",
+    "step1": "1. Upload Clear Photos",
+    "step2": "2. Receive Our Offer",
+    "step3": "3. Inspection & Payout",
+    "itemTitle": "Item Title & Model",
+    "brand": "Brand",
+    "otherBrand": "Other Brand (type it)",
+    "sportType": "Sport",
+    "productType": "Item Type",
+    "condition": "Condition",
+    "conditionGrade": "Condition Grade",
+    "phone": "Phone / WhatsApp",
+    "askingPrice": "Asking Price (EGP)",
+    "description": "Usage history & any defects",
+    "photos": "Private Photos (5 to 10 images)",
+    "uploadHint": "Click to upload (JPEG / PNG / WebP — max 5MB per file)",
+    "submit": "Submit Sell Request",
+    "submitting": "Uploading & submitting...",
+    "loginRequired": "Please sign in first to submit sell requests and receive offers."
+  },
+  "auth": {
+    "loginTitle": "Welcome Back",
+    "loginSubtitle": "Sign in to manage your orders and gear submissions",
+    "registerTitle": "Create Account",
+    "registerSubtitle": "Join Egypt's padel & tennis equipment community",
+    "fullName": "Full Name",
+    "email": "Email",
+    "password": "Password",
+    "loginBtn": "Sign In",
+    "registerBtn": "Create Account",
+    "or": "OR",
+    "googleBtn": "Continue with Google",
+    "needAccount": "Don't have an account?",
+    "haveAccount": "Already have an account?",
+    "oauthErrors": {
+      "google_denied": "Google sign-in was cancelled.",
+      "invalid_state": "OAuth verification expired — please try again.",
+      "token_exchange_failed": "Could not complete Google sign-in.",
+      "email_not_verified": "Your Google email address is not verified.",
+      "default": "Google sign-in failed."
+    }
+  },
+  "account": {
+    "orders": "My Orders",
+    "sellRequests": "Sell Requests",
+    "returns": "Returns",
+    "emptyOrders": "No orders yet.",
+    "emptySell": "No sell requests yet.",
+    "emptyReturns": "No return requests.",
+    "orderNo": "Order #{id}",
+    "requestNo": "Sell Request #{id}"
+  },
+  "footer": {
+    "shopHeading": "Shop",
+    "supportHeading": "Support & Policies",
+    "contactHeading": "Contact Us",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "returns": "Returns Policy",
+    "rights": "All rights reserved."
+  },
+  "general": {
+    "search": "Search...",
+    "clear": "Clear",
+    "noMatch": "No matching items",
+    "loading": "Loading...",
+    "back": "Back",
+    "goHome": "Back to Home",
+    "pageNotFound": "Page not found",
+    "somethingWentWrong": "Something went wrong",
+    "tryAgain": "Try Again",
+    "products": "Products"
+  },
+  "policies": {
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "returns": "Returns & Exchange Policy"
+  }
+}

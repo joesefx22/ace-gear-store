@@ -1,0 +1,59 @@
+stateDiagram-v2
+    direction LR
+    state "1. Order" as ORD {
+        [*] --> pending_confirmation
+        pending_confirmation --> confirmed
+        pending_confirmation --> cancelled
+        pending_confirmation --> exception
+        confirmed --> cancelled
+        confirmed --> exception
+        cancelled --> confirmed : reservation_expired + re-reserve ONLY
+        cancelled --> exception
+        exception --> confirmed
+        exception --> cancelled
+    }
+    state "2. Payment" as PAY {
+        [*] --> unpaid
+        [*] --> pending
+        unpaid --> pending
+        unpaid --> paid
+        unpaid --> failed
+        pending --> unpaid
+        pending --> paid
+        pending --> failed
+        failed --> paid : verified late capture ONLY
+        paid --> partially_refunded
+        paid --> refunded
+        partially_refunded --> partially_refunded
+        partially_refunded --> refunded
+    }
+    state "3. PaymentAttempt" as ATT {
+        [*] --> initiating
+        initiating --> awaiting_gateway
+        initiating --> ambiguous_timeout
+        initiating --> failed
+        awaiting_gateway --> paid
+        awaiting_gateway --> failed
+        awaiting_gateway --> expired
+        ambiguous_timeout --> paid
+        ambiguous_timeout --> failed
+        ambiguous_timeout --> expired
+    }
+    state "4. Fulfillment" as FUL {
+        [*] --> unfulfilled
+        unfulfilled --> preparing
+        preparing --> ready
+        ready --> shipped
+        shipped --> delivered
+        unfulfilled --> failed
+        preparing --> failed
+        shipped --> failed
+    }
+    state "5. Refund" as REF {
+        [*] --> requested
+        requested --> processing
+        requested --> cancelled
+        processing --> succeeded
+        processing --> failed
+        failed --> processing
+    }

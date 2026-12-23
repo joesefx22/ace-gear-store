@@ -1,0 +1,56 @@
+erDiagram
+    USERS ||--o{ ADDRESSES : owns
+    USERS ||--o{ CARTS : owns
+    USERS ||--o{ ORDERS : places
+    USERS ||--o{ REVIEWS : writes
+    USERS ||--o{ SELL_REQUESTS : submits
+    USERS ||--o{ PRIVATE_SELL_REQUEST_MEDIA : owns
+    USERS ||--o{ RETURN_REQUESTS : requests
+    USERS ||--o{ AUDIT_LOGS : triggers
+
+    MEDIA_ASSETS ||--o{ BRANDS : brand_logo
+    MEDIA_ASSETS ||--o{ CATEGORIES : category_cover
+    MEDIA_ASSETS ||--o{ PRODUCTS : gallery_images
+    MEDIA_3D ||--o{ PRODUCTS : glb_model
+
+    BRANDS ||--o{ BRAND_ALIASES : has
+    BRANDS ||--o{ PRODUCTS : manufactures
+    BRANDS ||--o{ SELL_REQUESTS : referenced_in
+
+    CATEGORIES ||--o{ CATEGORIES : parent_of
+    CATEGORIES }o--o{ PRODUCTS : categorizes
+
+    PRODUCTS ||--o{ PRODUCT_SEARCH_DOCUMENTS : indexed_per_locale
+    PRODUCTS ||--o{ VARIANTS : has
+    PRODUCTS ||--o{ REVIEWS : receives
+    PRODUCTS ||--o{ ORDERS_ITEMS : snapshotted_in
+    VARIANTS ||--o{ ORDERS_ITEMS : snapshotted_in
+    PRODUCTS ||--o{ INVENTORY_RESERVATIONS : reserved_for
+    VARIANTS ||--o{ INVENTORY_RESERVATIONS : reserved_for
+    PRODUCTS ||--o{ INVENTORY_MOVEMENTS : tracked_in
+    VARIANTS ||--o{ INVENTORY_MOVEMENTS : tracked_in
+
+    SELL_REQUESTS ||--o{ PRIVATE_SELL_REQUEST_MEDIA : attaches_private_photos
+    SELL_REQUESTS ||--o| PRODUCTS : source_of_product
+
+    ORDERS ||--|{ ORDERS_ITEMS : contains
+    ORDERS ||--o{ INVENTORY_RESERVATIONS : holds
+    ORDERS ||--|| PAYMENTS : has_summary
+    ORDERS ||--o{ PAYMENT_ATTEMPTS : initiates
+    ORDERS ||--o{ PROVIDER_TRANSACTIONS : provider_records
+    ORDERS ||--o{ PAYMENT_TRANSACTIONS : posts_ledger
+    ORDERS ||--o{ REFUNDS : issues
+    ORDERS ||--o{ INSTAPAY_PROOFS : verifies
+    ORDERS ||--o{ SHIPMENTS : fulfills
+    ORDERS ||--o{ RETURN_REQUESTS : returned_via
+
+    PAYMENTS ||--o{ PAYMENT_ATTEMPTS : attempts
+    PAYMENTS ||--o{ PROVIDER_TRANSACTIONS : provider_records
+    PAYMENTS ||--o{ PAYMENT_TRANSACTIONS : ledger_entries
+    PAYMENTS ||--o{ REFUNDS : refunds
+    PAYMENTS ||--o{ INSTAPAY_PROOFS : proofs
+
+    REFUNDS ||--o{ REFUND_ATTEMPTS : dispatches
+    SHIPMENTS ||--o{ SETTLEMENT_BATCHES_SHIPMENTS : settled_in
+    SETTLEMENT_BATCHES ||--|{ SETTLEMENT_BATCHES_SHIPMENTS : includes
+    RETURN_REQUESTS ||--o{ REFUNDS : triggers

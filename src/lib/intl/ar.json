@@ -1,0 +1,378 @@
+{
+  "brand": {
+    "name": "Ace Gear Store",
+    "tagline": "معدات البادل والتنس الأصلية في مصر",
+    "authenticity": "منتجات أصلية مفحوصة بعناية",
+    "fastShipping": "شحن لجميع محافظات مصر",
+    "returns14": "استرجاع خلال 14 يوماً بعد الفحص"
+  },
+  "nav": {
+    "home": "الرئيسية",
+    "padel": "بادل",
+    "tennis": "تنس",
+    "shoes": "الأحذية",
+    "allProducts": "كل المنتجات",
+    "sell": "بِع معداتك",
+    "account": "حسابي",
+    "login": "تسجيل الدخول",
+    "logout": "تسجيل الخروج",
+    "admin": "لوحة التحكم",
+    "cart": "السلة",
+    "menu": "القائمة",
+    "switchLocale": "EN"
+  },
+  "enums": {
+    "sport": {
+      "padel": "بادل",
+      "tennis": "تنس",
+      "shoes": "أحذية",
+      "general": "عام"
+    },
+    "productType": {
+      "racket": "مضرب",
+      "shoes": "حذاء",
+      "bag": "شنطة",
+      "balls": "كرات",
+      "grip": "جريب",
+      "accessory": "إكسسوار"
+    },
+    "condition": {
+      "new": "جديد",
+      "used": "مستعمل"
+    },
+    "conditionGrade": {
+      "like_new": "كسر زيرو",
+      "excellent": "ممتاز",
+      "good": "جيد",
+      "fair": "مقبول"
+    },
+    "specs": {
+      "weightGrams": "الوزن",
+      "balance": "التوازن",
+      "shape": "شكل الرأس",
+      "surface": "خامة السطح",
+      "core": "صلابة القلب",
+      "thicknessMm": "السُمك",
+      "headSizeCm2": "مقاس الرأس",
+      "lengthCm": "الطول",
+      "stringPattern": "نمط الأوتار",
+      "courtType": "نوع الأرضية",
+      "notes": "ملاحظات",
+      "values": {
+        "head_light": "خفيف الرأس",
+        "balanced": "متوازن",
+        "head_heavy": "ثقيل الرأس",
+        "round": "دائري (Round)",
+        "teardrop": "دمعة (Teardrop)",
+        "diamond": "ماسي (Diamond)",
+        "carbon_18k": "كربون 18K",
+        "carbon_12k": "كربون 12K",
+        "carbon_3k": "كربون 3K",
+        "fiberglass": "فايبرجلاس",
+        "hybrid": "هجين",
+        "soft": "EVA ناعم",
+        "medium": "EVA متوسط",
+        "hard": "EVA صلب",
+        "padel_turf": "ملاعب بادل",
+        "clay": "ترابية (Clay)",
+        "hard_court": "صلبة (Hard)",
+        "all_court": "جميع الملاعب"
+      }
+    },
+    "orderStatus": {
+      "pending_confirmation": "بانتظار التأكيد",
+      "confirmed": "مؤكد",
+      "cancelled": "ملغي",
+      "exception": "قيد المراجعة المالية"
+    },
+    "paymentStatus": {
+      "unpaid": "غير مدفوع (عند الاستلام)",
+      "pending": "قيد الدفع / التحقق",
+      "paid": "مدفوع",
+      "partially_refunded": "مسترجع جزئياً",
+      "refunded": "مسترجع بالكامل",
+      "failed": "فشل الدفع"
+    },
+    "paymentMethod": {
+      "cod": "الدفع عند الاستلام",
+      "instapay": "InstaPay / تحويل بنكي",
+      "paymob": "بطاقة بنكية أو محفظة (Paymob)"
+    },
+    "fulfillmentStatus": {
+      "unfulfilled": "لم يبدأ التجهيز",
+      "preparing": "جاري التجهيز",
+      "ready": "جاهز للشحن",
+      "shipped": "تم الشحن",
+      "delivered": "تم التسليم",
+      "failed": "تعثر التسليم / محجوب"
+    },
+    "refundStatus": {
+      "requested": "طلب استرجاع مفتوح",
+      "processing": "جاري تنفيذ الاسترجاع",
+      "succeeded": "تم الاسترجاع",
+      "failed": "فشل الاسترجاع",
+      "cancelled": "ملغي"
+    },
+    "sellStatus": {
+      "submitted": "تم الإرسال",
+      "under_review": "قيد المراجعة",
+      "offer_sent": "تم إرسال العرض",
+      "accepted": "تم قبول العرض",
+      "rejected": "مرفوض",
+      "item_received": "تم الاستلام للفحص",
+      "inspected": "تم الفحص الفني",
+      "ownership_transferred": "تم نقل الملكية",
+      "payout_pending": "جاري تحويل المستحقات",
+      "completed": "مكتمل",
+      "cancelled": "ملغي"
+    },
+    "returnStatus": {
+      "requested": "قيد المراجعة",
+      "approved": "مقبول — بانتظار الاستلام",
+      "rejected": "مرفوض",
+      "item_received": "تم استلام القطعة للفحص",
+      "inspected": "تم الفحص",
+      "closed": "مغلق"
+    }
+  },
+  "hero": {
+    "titleLine1": "العب بشكل",
+    "titleLine2": "أذكى وأسرع.",
+    "subtitle": "معدات بادل وتنس وأحذية أصلية جديدة ومستعملة مفحوصة بعناية لكل مستوى لعب في مصر.",
+    "searchPlaceholder": "ابحث عن مضرب، حذاء، أو ماركة (بابولات، Adidas)...",
+    "shopNow": "تسوق الآن",
+    "sellGear": "بِع معداتك"
+  },
+  "home": {
+    "sportGateway": {
+      "title": "تسوق حسب لعبتك",
+      "subtitle": "أعداد محدثة مباشرة من المخزون المتاح",
+      "productsCount": "{count} منتج",
+      "explore": "استكشف القسم"
+    },
+    "newArrivals": {
+      "title": "وصل حديثاً",
+      "subtitle": "أحدث المضارب والأحذية المضافة للمتجر"
+    },
+    "brands": {
+      "title": "أشهر الماركات العالمية",
+      "subtitle": "اضغط على أي ماركة لعرض منتجاتها مباشرة"
+    },
+    "sources": {
+      "title": "مصادر استيرادنا",
+      "subtitle": "نستورد مباشرة من موزعين معتمدين",
+      "uae": {
+        "country": "الإمارات (دبي)",
+        "desc": "شحن سريع وموديلات الشرق الأوسط وأوروبا"
+      },
+      "china": {
+        "country": "الصين",
+        "desc": "توريد مباشر لإكسسوارات وخطوط التدريب المعتمدة"
+      },
+      "usa": {
+        "country": "الولايات المتحدة",
+        "desc": "إصدارات التنس والأحذية النادرة والحصرية"
+      }
+    },
+    "cta": {
+      "sellTitle": "عندك معدات مش بتستخدمها؟",
+      "sellText": "ارفع صور المضرب أو الحذاء بشكل خاص وسنراجعه ونرجع لك بعرض سعر عادل.",
+      "sellBtn": "ابدأ بيع معداتك",
+      "customTitle": "مش لاقي الموديل اللي بتدور عليه؟",
+      "customText": "ابعتلنا اسم الماركة والموديل والمقاس وهنوفّره لك من مصادرنا بالخارج.",
+      "customBtn": "اطلب منتج خاص"
+    }
+  },
+  "shop": {
+    "allProducts": "جميع المنتجات",
+    "allChip": "الكل",
+    "filters": "الفلاتر",
+    "clearAll": "مسح الكل",
+    "apply": "عرض النتائج",
+    "showing": "عرض {count} من {total}",
+    "brand": "الماركة",
+    "condition": "الحالة",
+    "sport": "الرياضة",
+    "type": "النوع",
+    "price": "السعر (ج.م)",
+    "minPrice": "الأدنى",
+    "maxPrice": "الأقصى",
+    "sortLabel": "ترتيب:",
+    "sort": {
+      "newest": "الأحدث",
+      "oldest": "الأقدم",
+      "price_asc": "الأرخص أولاً",
+      "price_desc": "الأغلى أولاً",
+      "popular": "الأكثر طلباً"
+    },
+    "noProducts": "لا توجد منتجات مطابقة لاختيارك",
+    "noProductsHint": "جرّب تعديل الفلاتر أو مسح البحث.",
+    "resetFilters": "إعادة ضبط الفلاتر",
+    "shoesTitle": "الأحذية",
+    "shoesSubtitle": "أحذية ملاعب بادل وتنس أصلية لجميع الأرضيات"
+  },
+  "product": {
+    "specsTitle": "المواصفات الهندسية",
+    "descriptionTitle": "التفاصيل",
+    "faqTitle": "الأسئلة الشائعة",
+    "reviewsTitle": "تقييمات المشترين",
+    "noReviewsYet": "لا توجد تقييمات بعد — كن أول من يقيّم هذا المنتج بعد شرائه.",
+    "relatedProducts": "منتجات مشابهة",
+    "view3d": "معاينة 3D تفاعلية",
+    "hide3d": "إغلاق المعاينة 3D",
+    "selectVariant": "اختر المقاس / النسخة",
+    "inStock": "متوفر في المخزون",
+    "onlyLeft": "متبقي {count} فقط!",
+    "outOfStock": "نفد من المخزون",
+    "addToCart": "أضف إلى السلة",
+    "addedToCart": "تمت الإضافة إلى السلة",
+    "quickBuy": "اشتري الآن — طلب سريع",
+    "share": "مشاركة",
+    "linkCopied": "تم نسخ رابط المنتج",
+    "previousImage": "الصورة السابقة",
+    "nextImage": "الصورة التالية"
+  },
+  "cart": {
+    "title": "سلة التسوق",
+    "empty": "سلتك فارغة حالياً",
+    "browse": "تصفح المنتجات",
+    "total": "الإجمالي الفرعي",
+    "checkout": "إتمام الشراء",
+    "remove": "حذف",
+    "increase": "زيادة الكمية",
+    "decrease": "تقليل الكمية"
+  },
+  "checkout": {
+    "title": "إتمام الشراء",
+    "yourCart": "ملخص الطلب",
+    "fullName": "الاسم الكامل",
+    "phone": "رقم الموبايل",
+    "email": "البريد الإلكتروني",
+    "governorate": "المحافظة",
+    "address": "العنوان بالتفصيل",
+    "address2": "الشقة / الدور / علامة مميزة (اختياري)",
+    "city": "المدينة / الحي",
+    "notes": "ملاحظات التوصيل (اختياري)",
+    "paymentMethod": "طريقة الدفع",
+    "subtotal": "المجموع الفرعي",
+    "shipping": "الشحن",
+    "freeShipping": "مجاني",
+    "total": "الإجمالي المستحق",
+    "placeOrder": "تأكيد الطلب",
+    "submitting": "جاري تسجيل الطلب...",
+    "orderSuccess": "تم تسجيل طلبك بنجاح",
+    "orderNumber": "رقم الطلب #{id}",
+    "confirmWhatsApp": "تأكيد عبر واتساب المتجر",
+    "viewGuestOrder": "متابعة حالة الطلب",
+    "backToShop": "العودة للمتجر",
+    "verifyingPayment": "جاري تأكيد حالة الدفع من Paymob...",
+    "paymentConfirmed": "تم تأكيد الدفع بنجاح!",
+    "paymentPending": "الدفعة قيد المراجعة أو لم تُحسم بعد — لا تقم بمحاولة دفع ثانية حتى نؤكد لك.",
+    "instapayTitle": "رفع إثبات تحويل InstaPay",
+    "instapayRef": "الرقم المرجعي للتحويل",
+    "instapayHandle": "عنوان InstaPay المرسل منه (اختياري)",
+    "instapayAmount": "المبلغ المحوّل (ج.م)",
+    "instapayFile": "صورة إيصال التحويل (خاصة وآمنة)",
+    "instapaySubmit": "إرسال الإثبات للمراجعة",
+    "instapayNote": "لن يتم تأكيد الدفع إلا بعد مطابقة التحويل في الحساب البنكي الفعلي."
+  },
+  "quickOrder": {
+    "title": "طلب سريع بدون حساب",
+    "subtitle": "أدخل اسمك ورقم موبايلك وسنحجز القطعة فوراً.",
+    "submit": "حجز والطلب الآن",
+    "submitting": "جاري حجز القطعة..."
+  },
+  "reviewForm": {
+    "open": "اكتب تقييماً",
+    "title": "إضافة تقييم",
+    "subtitle": "التقييم متاح للمشترين الموثقين فقط.",
+    "fieldTitle": "عنوان التقييم",
+    "fieldRating": "التقييم",
+    "fieldBody": "تجربتك مع المنتج",
+    "submit": "إرسال التقييم",
+    "submitting": "جاري الإرسال...",
+    "cancel": "إلغاء",
+    "success": "شكراً! تم نشر تقييمك.",
+    "failed": "فشل إرسال التقييم"
+  },
+  "sell": {
+    "title": "بِع معداتك لـ Ace Gear",
+    "subtitle": "صور معداتك تُحفظ في مساحة خاصة وآمنة ولا تُنشر إلا بعد القبول والفحص.",
+    "step1": "1. ارفع صور واضحة",
+    "step2": "2. استلم عرض السعر",
+    "step3": "3. الفحص والتحويل البنكي",
+    "itemTitle": "اسم المنتج والموديل",
+    "brand": "الماركة",
+    "otherBrand": "ماركة أخرى (اكتبها)",
+    "sportType": "الرياضة",
+    "productType": "نوع القطعة",
+    "condition": "الحالة",
+    "conditionGrade": "درجة الحالة",
+    "phone": "رقم الهاتف / واتساب",
+    "askingPrice": "السعر المطلوب (ج.م)",
+    "description": "تفاصيل الاستخدام وأي عيوب",
+    "photos": "الصور الخاصة (من 5 إلى 10 صور)",
+    "uploadHint": "اضغط لاختيار الصور (JPEG / PNG / WebP — بحد أقصى 5MB لكل صورة)",
+    "submit": "إرسال طلب البيع",
+    "submitting": "جاري الرفع والإرسال...",
+    "loginRequired": "يجب تسجيل الدخول أولاً لمتابعة طلب البيع وتلقي العروض."
+  },
+  "auth": {
+    "loginTitle": "أهلاً بعودتك",
+    "loginSubtitle": "سجّل دخولك لمتابعة طلباتك ومعداتك",
+    "registerTitle": "إنشاء حساب جديد",
+    "registerSubtitle": "انضم إلى مجتمع لاعبي البادل والتنس في مصر",
+    "fullName": "الاسم الكامل",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "loginBtn": "تسجيل الدخول",
+    "registerBtn": "إنشاء الحساب",
+    "or": "أو",
+    "googleBtn": "المتابعة بحساب Google",
+    "needAccount": "ليس لديك حساب؟",
+    "haveAccount": "لديك حساب بالفعل؟",
+    "oauthErrors": {
+      "google_denied": "تم إلغاء تسجيل الدخول عبر Google.",
+      "invalid_state": "انتهت صلاحية جلسة التحقق — حاول مجدداً.",
+      "token_exchange_failed": "تعذّر إتمام الاتصال بـ Google.",
+      "email_not_verified": "البريد الإلكتروني في حساب Google غير موثق.",
+      "default": "تعذّر تسجيل الدخول عبر Google."
+    }
+  },
+  "account": {
+    "orders": "طلباتي",
+    "sellRequests": "طلبات البيع",
+    "returns": "المرتجعات",
+    "emptyOrders": "لا توجد طلبات حتى الآن.",
+    "emptySell": "لا توجد طلبات بيع حتى الآن.",
+    "emptyReturns": "لا توجد طلبات إرجاع.",
+    "orderNo": "طلب #{id}",
+    "requestNo": "طلب بيع #{id}"
+  },
+  "footer": {
+    "shopHeading": "المتجر",
+    "supportHeading": "الدعم والسياسات",
+    "contactHeading": "تواصل معنا",
+    "privacy": "سياسة الخصوصية",
+    "terms": "الشروط والأحكام",
+    "returns": "سياسة الاسترجاع",
+    "rights": "جميع الحقوق محفوظة."
+  },
+  "general": {
+    "search": "بحث...",
+    "clear": "مسح",
+    "noMatch": "لا توجد نتائج مطابقة",
+    "loading": "جاري التحميل...",
+    "back": "رجوع",
+    "goHome": "العودة للرئيسية",
+    "pageNotFound": "الصفحة غير موجودة",
+    "somethingWentWrong": "حدث خطأ غير متوقع",
+    "tryAgain": "حاول مرة أخرى",
+    "products": "المنتجات"
+  },
+  "policies": {
+    "privacy": "سياسة الخصوصية",
+    "terms": "الشروط والأحكام",
+    "returns": "سياسة الاسترجاع والاستبدال"
+  }
+}

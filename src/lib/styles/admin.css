@@ -1,0 +1,171 @@
+/* Ace Gear Store — Operational Admin Theme (Payload 3) */
+:root {
+  --theme-bg: #0a0b0e;
+  --theme-input-bg: #12141a;
+  --theme-elevation-0: #0a0b0e;
+  --theme-elevation-50: #12141a;
+  --theme-elevation-100: #181b22;
+  --theme-elevation-150: #1f242e;
+  --theme-elevation-200: #282e3b;
+  --theme-elevation-500: #6f7687;
+  --theme-elevation-800: #d4d8e2;
+  --theme-elevation-1000: #f7f7f5;
+  --theme-text: #f7f7f5;
+  --theme-border-color: rgba(255, 255, 255, 0.08);
+  --theme-success-500: #10b981;
+  --theme-warning-500: #f59e0b;
+  --theme-error-500: #ef4444;
+  --ace-accent: #ff6a38;
+  --ace-accent-hover: #ff5520;
+  --ace-surface: #12141a;
+  --ace-surface-2: #181b22;
+}
+.ace-admin-dashboard {
+  padding: 1.5rem 0;
+  color: var(--theme-text);
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.ace-admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ace-admin-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+.ace-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ace-admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border: 1px solid var(--theme-border-color);
+  background: var(--ace-surface-2);
+  color: var(--theme-text);
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ace-admin-btn:hover:not(:disabled) {
+  border-color: var(--ace-accent);
+}
+.ace-admin-btn--primary {
+  background: var(--ace-accent);
+  border-color: var(--ace-accent);
+  color: #ffffff;
+}
+.ace-admin-btn--primary:hover:not(:disabled) {
+  background: var(--ace-accent-hover);
+}
+.ace-admin-btn--success {
+  background: #10b981;
+  border-color: #10b981;
+  color: #05060a;
+}
+.ace-admin-btn--whatsapp {
+  background: #25d366;
+  border-color: #25d366;
+  color: #ffffff;
+}
+.ace-admin-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ace-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.875rem;
+}
+.ace-admin-card {
+  padding: 1.15rem 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--ace-surface);
+  border: 1px solid var(--theme-border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-decoration: none;
+  color: inherit;
+}
+.ace-admin-card--urgent {
+  border-inline-start: 3px solid var(--card-accent, var(--ace-accent));
+}
+.ace-admin-card__label {
+  font-size: 0.75rem;
+  color: #a1a7b5;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.ace-admin-card__value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ace-admin-card__hint {
+  font-size: 0.78rem;
+  color: #8a91a0;
+}
+.ace-admin-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.ace-admin-order-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--ace-surface);
+  border: 1px solid var(--theme-border-color);
+}
+@media (max-width: 768px) {
+  .ace-admin-order-row {
+    grid-template-columns: 1fr;
+  }
+}
+.ace-admin-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+.ace-admin-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.ace-admin-modal {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 0.875rem;
+  background: var(--ace-surface);
+  border: 1px solid var(--theme-border-color);
+  padding: 1.5rem;
+}
