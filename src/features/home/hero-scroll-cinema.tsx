@@ -174,14 +174,28 @@ export default function HeroScrollCinema({
   const [progress, setProgress] = useState(0);
   const [framesReady, setFramesReady] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+  const [autoDetectedVideo, setAutoDetectedVideo] = useState<string | null>(null);
 
   const resolvedFramesBase = framesBaseUrl || publicEnv.HERO_FRAMES_BASE_URL;
   const resolvedFramesCount = framesCount ?? publicEnv.HERO_FRAMES_COUNT;
-  // Auto-supports NEXT_PUBLIC_HERO_VIDEO_URL OR dropping public/hero-cinema/hero.mp4 directly!
-  const resolvedVideoUrl =
-    videoUrl || publicEnv.HERO_VIDEO_URL || "/hero-cinema/hero.mp4";
+  const configuredVideoUrl = videoUrl || publicEnv.HERO_VIDEO_URL;
+  const resolvedVideoUrl = configuredVideoUrl || autoDetectedVideo;
   const useFrameSequence = Boolean(resolvedFramesBase && resolvedFramesCount > 0);
   const useDirectVideo = !useFrameSequence && Boolean(resolvedVideoUrl);
+
+  // Silently detect public/hero-cinema/hero.mp4 on client without causing SSR mismatch
+  useEffect(() => {
+    if (useFrameSequence || configuredVideoUrl) return;
+    let active = true;
+    fetch("/hero-cinema/hero.mp4", { method: "HEAD" })
+      .then((res) => {
+        if (active && res.ok) setAutoDetectedVideo("/hero-cinema/hero.mp4");
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [useFrameSequence, configuredVideoUrl]);
 
   // Mode A: Progressive WebP Frame Sequence Loader (60fps Canvas scrubbing)
   useEffect(() => {

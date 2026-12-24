@@ -47,7 +47,6 @@ function makeSignedCallback(params: {
     is_standalone_payment: params.isCaptured,
     is_refunded: Boolean(params.isRefunded),
     refunded_amount_cents: params.refundedAmountCents ?? 0,
-    is_standalone_payment: true,
     is_voided: false,
     order: { id: params.paymobOrderId, merchant_order_id: params.merchantOrderId },
     owner: 1,

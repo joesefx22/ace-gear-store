@@ -193,7 +193,7 @@ export default function FiltersSidebar({
               label: tEnum(`productType.${tp}`),
             }))}
             selected={types}
-            onToggle={(v) => toggleMulti("type", tp)}
+            onToggle={(v) => toggleMulti("type", v)}
           />
         </FilterGroup>
       ) : null}

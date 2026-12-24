@@ -7,11 +7,11 @@ import { GUEST_CART_COOKIE, hashSecretToken, readCookieFromHeader } from "@/lib/
 const cartOwnerOrGuestAccess: Access = ({ req }) => {
   if (req.user) {
     if (isAdmin({ req })) return true;
-    return { customer: { equals: req.user.id } };
+    return { customer: { equals: req.user.id } } as any;
   }
   const rawGuestToken = readCookieFromHeader(req.headers?.get?.("cookie"), GUEST_CART_COOKIE);
   if (rawGuestToken && rawGuestToken.length >= 32) {
-    return { guestSecretHash: { equals: hashSecretToken(rawGuestToken) } };
+    return { guestSecretHash: { equals: hashSecretToken(rawGuestToken) } } as any;
   }
   return false;
 };

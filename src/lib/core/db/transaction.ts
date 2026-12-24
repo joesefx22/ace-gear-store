@@ -24,7 +24,7 @@ export async function withPayloadTransaction<T>(
 ): Promise<T> {
   const existingTxId = (reqInput as Partial<PayloadRequest> | undefined)?.transactionID;
   if (existingTxId !== undefined && existingTxId !== null) {
-    const existingTx = payload.db.sessions?.[existingTxId]?.db ?? payload.db.drizzle;
+    const resolvedExistingTxId = await existingTxId; const existingTx = (payload.db as any).sessions?.[resolvedExistingTxId]?.db ?? payload.db.drizzle;
     const reqObj = {
       ...(reqInput && typeof reqInput === "object" && !(reqInput instanceof Request)
         ? reqInput
@@ -47,7 +47,7 @@ export async function withPayloadTransaction<T>(
 
   const txHandle: DbTx =
     txId !== undefined && txId !== null
-      ? (payload.db.sessions?.[txId]?.db ?? payload.db.drizzle)
+      ? (payload.db.sessions?.[String(await txId)] ?? (payload.db as any).sessions?.[await (txId as any)]?.db ?? payload.db.drizzle)
       : payload.db.drizzle;
 
   try {

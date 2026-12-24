@@ -12,9 +12,13 @@ const ensureFirstUserIsAdmin: CollectionBeforeChangeHook = async ({ data, operat
   if (operation !== "create" || !data) return data;
 
   const dbAny = req.payload.db as any;
-  const txHandle =
+  const resolvedTxId =
     req.transactionID !== undefined && req.transactionID !== null
-      ? (dbAny.sessions?.[req.transactionID]?.db ?? dbAny.drizzle)
+      ? await req.transactionID
+      : undefined;
+  const txHandle =
+    resolvedTxId !== undefined && resolvedTxId !== null
+      ? (dbAny.sessions?.[resolvedTxId]?.db ?? dbAny.drizzle)
       : dbAny.drizzle;
 
   await txHandle.execute(sql`SELECT pg_advisory_xact_lock(918273645)`);

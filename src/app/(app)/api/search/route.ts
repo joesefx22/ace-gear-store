@@ -4,7 +4,7 @@ import { getPayload } from "payload";
 
 import configPromise from "@payload-config";
 
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from "@/lib/core/constants";
+import { DEFAULT_LOCALE } from "@/lib/core/constants";
 import { logger } from "@/lib/core/logger";
 import { parseMinorUnits, serializeMinor } from "@/lib/core/money";
 import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/core/rate-limit";
@@ -23,10 +23,8 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const rawQuery = url.searchParams.get("q")?.trim() ?? "";
   const rawLocale = url.searchParams.get("locale");
-  const locale =
-    rawLocale && (SUPPORTED_LOCALES as readonly string[]).includes(rawLocale)
-      ? rawLocale
-      : DEFAULT_LOCALE;
+  const locale: "ar" | "en" =
+    rawLocale === "en" ? "en" : (DEFAULT_LOCALE as "ar" | "en");
 
   if (rawQuery.length < 2) {
     return NextResponse.json({ docs: [] });
