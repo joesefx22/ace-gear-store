@@ -60,6 +60,7 @@ export default async function ProductDetail({
             title={product.title}
             glbModelUrl={product.glbModelUrl}
             accentHex={accent.hex}
+            specs={product.specs}
             locale={locale}
           />
         </div>

@@ -140,8 +140,8 @@ async function postMovement(
     reason?: string | null;
     createdById?: number | null;
   },
-): Promise<void> {
-  await tx.execute(sql`
+): Promise<boolean> {
+  const res = await tx.execute(sql`
     INSERT INTO inventory_movements (
       product_id, variant_id, type, delta_on_hand, delta_reserved, delta_quarantined,
       idempotency_key, reference_type, reference_id, reason, created_by_id, created_at, updated_at
@@ -153,7 +153,9 @@ async function postMovement(
       ${params.reason ?? null}, ${params.createdById ?? null}, NOW(), NOW()
     )
     ON CONFLICT (idempotency_key) DO NOTHING
+    RETURNING id
   `);
+  return Boolean(res.rows?.[0]);
 }
 
 export async function releaseOrderReservations(
@@ -364,6 +366,60 @@ export async function convertOrderReservationsToSale(
   return converted;
 }
 
+export async function restoreConvertedOrderInventory(
+  tx: DbTx,
+  orderId: number,
+  createdById?: number | null,
+): Promise<number> {
+  const resRows = await tx.execute(sql`
+    SELECT id, product_id, variant_id, quantity
+      FROM inventory_reservations
+     WHERE order_id = ${orderId} AND status = 'converted'
+     ORDER BY (CASE WHEN variant_id IS NULL THEN 0 ELSE 1 END), COALESCE(variant_id, product_id)
+     FOR UPDATE
+  `);
+  const rows = resRows.rows ?? [];
+  if (rows.length === 0) return 0;
+
+  let restored = 0;
+  for (const row of rows) {
+    const reservationId = Number(row.id);
+    const productId = Number(row.product_id);
+    const variantId = row.variant_id ? Number(row.variant_id) : null;
+    const qty = normalizePositiveInt(row.quantity);
+
+    await lockStockRow(tx, { productId, variantId: variantId ?? undefined, quantity: qty });
+
+    const claimed = await postMovement(tx, {
+      productId,
+      variantId,
+      type: "adjustment",
+      deltaOnHand: qty,
+      deltaReserved: 0,
+      deltaQuarantined: 0,
+      idempotencyKey: `cancel_confirmed_restore:res:${reservationId}`,
+      referenceType: "order",
+      referenceId: String(orderId),
+      reason: "confirmed_order_cancelled_before_ship",
+      createdById,
+    });
+
+    if (!claimed) continue;
+
+    if (variantId) {
+      await tx.execute(
+        sql`UPDATE variants SET on_hand = on_hand + ${qty}, updated_at = NOW() WHERE id = ${variantId}`,
+      );
+    } else {
+      await tx.execute(
+        sql`UPDATE products SET on_hand = on_hand + ${qty}, updated_at = NOW() WHERE id = ${productId}`,
+      );
+    }
+    restored += 1;
+  }
+  return restored;
+}
+
 export async function receiveUnitToQuarantine(
   tx: DbTx,
   params: {
@@ -383,22 +439,16 @@ export async function receiveUnitToQuarantine(
     variantId: params.variantId ?? undefined,
     quantity: qty,
   });
-  const existing = await tx.execute(
-    sql`SELECT id FROM inventory_movements WHERE idempotency_key = ${params.idempotencyKey}`,
-  );
-  if (existing.rows?.[0]) return;
 
-  if (params.variantId) {
-    await tx.execute(
-      sql`UPDATE variants SET on_hand = on_hand + ${qty}, quarantined = quarantined + ${qty}, updated_at = NOW() WHERE id = ${params.variantId}`,
-    );
-  } else {
-    await tx.execute(
-      sql`UPDATE products SET on_hand = on_hand + ${qty}, quarantined = quarantined + ${qty}, updated_at = NOW() WHERE id = ${params.productId}`,
-    );
-  }
+  // Lock stock row first, then atomically claim idempotency_key via INSERT ON CONFLICT RETURNING id
+  // so two concurrent requests can NEVER double-increment on_hand/quarantined.
+  await lockStockRow(tx, {
+    productId: params.productId,
+    variantId: params.variantId ?? undefined,
+    quantity: qty,
+  });
 
-  await postMovement(tx, {
+  const claimed = await postMovement(tx, {
     productId: params.productId,
     variantId: params.variantId ?? null,
     type: params.movementType,
@@ -411,6 +461,18 @@ export async function receiveUnitToQuarantine(
     reason: params.movementType,
     createdById: params.createdById ?? null,
   });
+
+  if (!claimed) return;
+
+  if (params.variantId) {
+    await tx.execute(
+      sql`UPDATE variants SET on_hand = on_hand + ${qty}, quarantined = quarantined + ${qty}, updated_at = NOW() WHERE id = ${params.variantId}`,
+    );
+  } else {
+    await tx.execute(
+      sql`UPDATE products SET on_hand = on_hand + ${qty}, quarantined = quarantined + ${qty}, updated_at = NOW() WHERE id = ${params.productId}`,
+    );
+  }
 }
 
 export async function resolveQuarantinedUnit(
@@ -427,13 +489,31 @@ export async function resolveQuarantinedUnit(
   },
 ): Promise<void> {
   const qty = normalizePositiveInt(params.quantity);
-  const existing = await tx.execute(
-    sql`SELECT id FROM inventory_movements WHERE idempotency_key = ${params.idempotencyKey}`,
-  );
-  if (existing.rows?.[0]) return;
-
   const isDamaged = params.outcome === "damaged";
   const deltaOnHand = isDamaged ? -qty : 0;
+
+  await lockStockRow(tx, {
+    productId: params.productId,
+    variantId: params.variantId ?? undefined,
+    quantity: qty,
+  });
+
+  // Atomically claim idempotency slot before mutating stock; rollback reverts INSERT if stock check fails.
+  const claimed = await postMovement(tx, {
+    productId: params.productId,
+    variantId: params.variantId ?? null,
+    type: isDamaged ? "write_off" : "quarantine_pass",
+    deltaOnHand,
+    deltaReserved: 0,
+    deltaQuarantined: -qty,
+    idempotencyKey: params.idempotencyKey,
+    referenceType: params.referenceType,
+    referenceId: params.referenceId,
+    reason: params.outcome,
+    createdById: params.createdById ?? null,
+  });
+
+  if (!claimed) return;
 
   const res = params.variantId
     ? await tx.execute(
@@ -448,20 +528,6 @@ export async function resolveQuarantinedUnit(
       `Insufficient quarantined units to resolve (${params.outcome}) for product #${params.productId}`,
     );
   }
-
-  await postMovement(tx, {
-    productId: params.productId,
-    variantId: params.variantId ?? null,
-    type: isDamaged ? "write_off" : "quarantine_pass",
-    deltaOnHand,
-    deltaReserved: 0,
-    deltaQuarantined: -qty,
-    idempotencyKey: params.idempotencyKey,
-    referenceType: params.referenceType,
-    referenceId: params.referenceId,
-    reason: params.outcome,
-    createdById: params.createdById ?? null,
-  });
 }
 
 export async function checkReservedReconciliation(

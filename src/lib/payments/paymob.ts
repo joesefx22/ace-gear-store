@@ -318,6 +318,23 @@ export function verifyPaymobTransactionHmac(
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+export function isPaymobTransactionCaptured(obj: {
+  success: boolean;
+  pending?: boolean;
+  is_voided?: boolean;
+  is_auth?: boolean;
+  is_capture?: boolean;
+  is_captured?: boolean;
+  is_standalone_payment?: boolean;
+  captured_amount?: number;
+}): boolean {
+  if (!obj.success || obj.pending || obj.is_voided) return false;
+  if (obj.is_captured || obj.is_capture) return true;
+  if (typeof obj.captured_amount === "number" && obj.captured_amount > 0) return true;
+  // Standard Paymob Intention/Card/Wallet standalone sale: success=true, pending=false, is_auth=false
+  return !obj.is_auth && obj.is_standalone_payment !== false;
+}
+
 export function buildRedactedPaymobAudit(params: {
   rawBody: string;
   eventType: string;
@@ -325,7 +342,10 @@ export function buildRedactedPaymobAudit(params: {
     id: string;
     success: boolean;
     pending: boolean;
-    is_captured: boolean;
+    is_auth?: boolean;
+    is_capture?: boolean;
+    is_captured?: boolean;
+    is_standalone_payment?: boolean;
     captured_amount?: number;
     amount_cents: number;
     is_refunded: boolean;
@@ -336,10 +356,11 @@ export function buildRedactedPaymobAudit(params: {
   };
 }) {
   const { obj, eventType, rawBody } = params;
+  const effectiveCaptured = isPaymobTransactionCaptured(obj);
   const reportedCaptured =
-    obj.captured_amount !== undefined
+    obj.captured_amount !== undefined && obj.captured_amount > 0
       ? obj.captured_amount
-      : obj.is_captured
+      : effectiveCaptured
         ? obj.amount_cents
         : 0;
   const dedupRaw = [
@@ -347,7 +368,7 @@ export function buildRedactedPaymobAudit(params: {
     eventType.toUpperCase(),
     obj.id,
     String(obj.success),
-    String(obj.is_captured),
+    String(effectiveCaptured),
     String(reportedCaptured),
     String(obj.is_refunded),
     String(obj.refunded_amount_cents),
@@ -364,7 +385,10 @@ export function buildRedactedPaymobAudit(params: {
       merchantOrderId: obj.order.merchant_order_id ?? null,
       success: obj.success,
       pending: obj.pending,
-      isCaptured: obj.is_captured,
+      isAuth: Boolean(obj.is_auth),
+      isCapture: Boolean(obj.is_capture),
+      isStandalonePayment: obj.is_standalone_payment !== false,
+      isCaptured: effectiveCaptured,
       capturedAmountCents: reportedCaptured,
       amountCents: obj.amount_cents,
       isRefunded: obj.is_refunded,

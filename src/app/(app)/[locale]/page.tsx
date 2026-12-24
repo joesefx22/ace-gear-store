@@ -36,7 +36,13 @@ export default async function HomePage({
       getTranslations({ locale, namespace: "home.newArrivals" }),
     ]);
 
-  const heroImage = toMediaDTO((settings as any)?.home?.heroImage);
+  const homeSettings = (settings as any)?.home;
+  const heroImage = toMediaDTO(homeSettings?.heroImage);
+  const models3d = {
+    padel: toMediaDTO(homeSettings?.hero3dModel)?.url ?? "/models/padel-racket.glb",
+    tennis: toMediaDTO(homeSettings?.tennis3dModel)?.url ?? "/models/tennis-racket.glb",
+    shoes: toMediaDTO(homeSettings?.shoes3dModel)?.url ?? "/models/court-shoe.glb",
+  };
 
   return (
     <>
@@ -55,7 +61,8 @@ export default async function HomePage({
       <HeroSection
         locale={locale}
         heroImage={heroImage}
-        tagline={(settings as any)?.home?.tagline}
+        tagline={homeSettings?.tagline}
+        models3d={models3d}
       />
 
       <SportGateway locale={locale} counts={sportCounts} />

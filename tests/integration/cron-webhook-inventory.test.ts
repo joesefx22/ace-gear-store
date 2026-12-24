@@ -174,5 +174,88 @@ describe.skipIf(!RUN_DB)(
       ).rows?.[0] as any;
       expect(ordB.status).toBe("confirmed");
     });
+
+    it("rolls back item #1 reservation via SAVEPOINT when item #2 is oversold during late capture", async () => {
+      const secret = process.env.PAYMOB_HMAC_SECRET || "test-triple-hmac-secret";
+      process.env.PAYMOB_HMAC_SECRET = secret;
+
+      const payload = await getTestPayload();
+      const brandId = await createTestBrand(payload);
+      const p1 = await createTestProduct(payload, { brandId, onHand: 2, priceMinor: 100000 });
+      const p2 = await createTestProduct(payload, { brandId, onHand: 0, priceMinor: 100000 });
+
+      const orderMulti = await createTestOrderWithPayment(payload, {
+        productId: p1,
+        totalMinor: 200000n,
+        paymentMethod: "paymob",
+      });
+      await payload.db.drizzle.execute(sql`
+        INSERT INTO orders_items (
+          _order, _parent_id, id, product_id, variant_id,
+          product_snapshot, quantity, unit_price_minor, discount_minor, line_total_minor
+        )
+        VALUES (
+          2, ${orderMulti.orderId}, ${randomUUID()}, ${p2}, NULL,
+          ${JSON.stringify({ productId: p2, variantId: null, titleAr: "P2", titleEn: "P2", brandCanonical: "Test", condition: "new" })}::jsonb,
+          1, 100000, 0, 100000
+        )
+      `);
+      await payload.db.drizzle.execute(sql`
+        UPDATE orders
+           SET status = 'cancelled', cancellation_reason = 'reservation_expired'
+         WHERE id = ${orderMulti.orderId}
+      `);
+      const refMulti = `ace-ord-${orderMulti.orderId}-att-1`;
+      await payload.db.drizzle.execute(sql`
+        INSERT INTO payment_attempts (
+          uid, payment_id, order_id, attempt_number, internal_reference,
+          paymob_order_id, amount_minor, currency, status, expires_at, created_at, updated_at
+        )
+        VALUES (
+          ${randomUUID()}, ${orderMulti.paymentId}, ${orderMulti.orderId}, 1, ${refMulti},
+          '88099', 200000, 'EGP', 'expired', NOW() - INTERVAL '5 minutes', NOW(), NOW()
+        )
+      `);
+
+      const lateTxId = Math.floor(Math.random() * 1_000_000) + 600_000;
+      const obj: Record<string, unknown> = {
+        amount_cents: 200000,
+        created_at: new Date().toISOString(),
+        currency: "EGP",
+        error_occured: false,
+        has_parent_transaction: false,
+        id: lateTxId,
+        integration_id: 1001,
+        is_3d_secure: true,
+        is_auth: false,
+        is_capture: false,
+        is_refunded: false,
+        refunded_amount_cents: 0,
+        is_standalone_payment: true,
+        is_voided: false,
+        order: { id: 88099, merchant_order_id: refMulti },
+        owner: 1,
+        pending: false,
+        source_data: { pan: "5123", sub_type: "Visa", type: "card" },
+        success: true,
+      };
+      const hmac = computePaymobTransactionHmac(obj, secret);
+      const res = await handlePaymobWebhookRequest({
+        payload,
+        req: new Request("http://local/api/webhook/paymob", { method: "POST" }),
+        rawBody: JSON.stringify({ type: "TRANSACTION", obj, hmac }),
+      });
+      expect(res.outcome).toBe("processed");
+
+      // Item #1 MUST have 0 leaked reservation and full on_hand=2, available=2!
+      const p1Stock = (
+        await payload.db.drizzle.execute(
+          sql`SELECT on_hand, reserved, available FROM products WHERE id = ${p1}`,
+        )
+      ).rows?.[0] as any;
+      expect(Number(p1Stock.on_hand)).toBe(2);
+      expect(Number(p1Stock.reserved)).toBe(0);
+      expect(Number(p1Stock.available)).toBe(2);
+    });
   },
 );

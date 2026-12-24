@@ -7,7 +7,7 @@ import { useState } from "react";
 import { FiBox, FiChevronLeft, FiChevronRight } from "react-icons/fi";
 
 import type { SupportedLocale } from "@/lib/core/constants";
-import type { MediaAssetDTO } from "@/lib/core/types";
+import type { MediaAssetDTO, ProductSpecsDTO } from "@/lib/core/types";
 
 import { cn } from "@/lib/core/util";
 
@@ -16,8 +16,8 @@ const LazyGlbViewer = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[420px] w-full items-center justify-center rounded-2xl bg-[#12141a] sm:h-[500px]">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-accent-primary border-t-transparent" />
+      <div className="flex h-[450px] w-full items-center justify-center rounded-2xl bg-[#0c0f16] sm:h-[540px]">
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-accent-padel border-t-transparent" />
       </div>
     ),
   },
@@ -28,12 +28,14 @@ export default function ProductGallery({
   title,
   glbModelUrl,
   accentHex,
+  specs,
   locale,
 }: {
   gallery: Array<{ media: MediaAssetDTO; isPrimary: boolean }>;
   title: string;
   glbModelUrl?: string | null;
   accentHex?: string;
+  specs?: ProductSpecsDTO | null;
   locale: SupportedLocale;
 }) {
   const t = useTranslations("product");
@@ -54,11 +56,16 @@ export default function ProductGallery({
     <div className="flex flex-col gap-4">
       {show3D && glbModelUrl ? (
         <div className="relative">
-          <LazyGlbViewer url={glbModelUrl} accentHex={accentHex} />
+          <LazyGlbViewer
+            url={glbModelUrl}
+            accentHex={accentHex}
+            specs={specs}
+            showHotspots
+          />
           <button
             type="button"
             onClick={() => setShow3D(false)}
-            className="absolute end-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/80 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-accent-primary"
+            className="absolute end-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/80 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-accent-primary"
           >
             {t("hide3d")}
           </button>
@@ -81,7 +88,7 @@ export default function ProductGallery({
             <button
               type="button"
               onClick={() => setShow3D(true)}
-              className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/90 px-3.5 py-2 text-xs font-bold text-[#0d0e11] shadow-sm backdrop-blur transition hover:bg-accent-primary hover:text-white"
+              className="absolute start-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-accent-padel/50 bg-[#0a0d14]/90 px-4 py-2 text-xs font-bold text-accent-padel shadow-lg backdrop-blur transition hover:bg-accent-padel hover:text-[#07090e]"
             >
               <FiBox className="h-4 w-4" />
               <span>{t("view3d")}</span>

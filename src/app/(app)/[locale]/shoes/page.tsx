@@ -18,7 +18,7 @@ export default async function ShoesPage({
 
   const [tShop, brands, catalog] = await Promise.all([
     getTranslations({ locale, namespace: "shop" }),
-    queryBrands(locale),
+    queryBrands(locale).catch((err) => { console.error("[Catalog Brands Error]", err?.message ?? err); return []; }),
     queryCatalogProducts({
       locale,
       type: "shoes",
@@ -31,7 +31,7 @@ export default async function ShoesPage({
       sort: filters.sort,
       page,
       limit: 12,
-    }),
+    }).catch((err) => { console.error("[Catalog Query Error — run pnpm db:migrate]", err?.message ?? err); return { products: [], totalCount: 0, totalPages: 0 }; }),
   ]);
 
   return (

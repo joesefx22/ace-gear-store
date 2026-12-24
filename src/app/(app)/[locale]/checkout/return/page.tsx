@@ -44,12 +44,10 @@ function CheckoutReturnContent() {
     const poll = async () => {
       attempts += 1;
       try {
-        const qs = guestToken
-          ? `?guestToken=${encodeURIComponent(guestToken)}`
-          : "";
-        const res = await fetch(`/api/orders/${orderId}/payment-status${qs}`, {
+        const res = await fetch(`/api/orders/${orderId}/payment-status`, {
           credentials: "include",
           cache: "no-store",
+          headers: guestToken ? { "x-guest-token": guestToken } : undefined,
         });
         if (!res.ok) {
           if (!cancelled) setState("pending");

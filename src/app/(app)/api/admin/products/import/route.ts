@@ -22,6 +22,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const MAX_IMPORT_ROWS = 250;
+const MAX_CSV_BYTES = 2 * 1024 * 1024;
 const BATCH_SIZE = 25;
 
 function parseRfc4180Csv(input: string): string[][] {
@@ -140,6 +141,9 @@ export async function POST(req: Request) {
   const file = formData.get("file");
   if (!(file instanceof File)) {
     return NextResponse.json({ message: "No CSV file uploaded" }, { status: 400 });
+  }
+  if (file.size > MAX_CSV_BYTES) {
+    return NextResponse.json({ message: "CSV file exceeds 2MB maximum size limit" }, { status: 413 });
   }
 
   const matrix = parseRfc4180Csv(await file.text());

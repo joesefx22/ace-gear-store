@@ -32,7 +32,7 @@ export async function GET(
   }
 
   const url = new URL(req.url);
-  const guestToken = url.searchParams.get("guestToken");
+  const guestToken = req.headers.get("x-guest-token")?.trim() || url.searchParams.get("guestToken");
   const user = await getCurrentUser(req);
   const payload = await getPayload({ config: configPromise });
 

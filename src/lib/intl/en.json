@@ -136,12 +136,13 @@
     }
   },
   "hero": {
-    "titleLine1": "Play sharper,",
-    "titleLine2": "hit cleaner.",
-    "subtitle": "Authentic new and inspected pre-owned padel rackets, tennis gear, and court shoes across Egypt.",
+    "titleLine1": "The Pro Stage for",
+    "titleLine2": "Padel & Tennis Gear",
+    "subtitle": "Inspect in interactive 3D, shop verified gear, or sell yours with a 100% authenticity guarantee.",
     "searchPlaceholder": "Search rackets, shoes, or brands (Babolat, Adidas)...",
     "shopNow": "Shop Gear",
-    "sellGear": "Sell Your Gear"
+    "sellGear": "Sell Your Gear",
+    "live3d": "Live 3D Inspection"
   },
   "home": {
     "sportGateway": {
@@ -172,6 +173,12 @@
       "usa": {
         "country": "United States",
         "desc": "Tour-level tennis frames and limited editions"
+      },
+      "badge": "Direct Global Sourcing & Verification",
+      "cairo": {
+        "title": "Cairo Inspection Hub",
+        "subtitle": "Ace Gear Garage",
+        "desc": "Physical & frame inspection • Authenticity verified • Doorstep delivery with 14-day returns"
       }
     },
     "cta": {
@@ -356,7 +363,17 @@
     "privacy": "Privacy Policy",
     "terms": "Terms & Conditions",
     "returns": "Returns Policy",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "trustStrip": {
+      "authTitle": "100% Verified Authentic",
+      "authDesc": "Every racket & shoe physically inspected",
+      "shipTitle": "Egypt-Wide Delivery",
+      "shipDesc": "Fast shipping to Cairo, Alex & all governorates",
+      "payTitle": "Flexible Secure Payment",
+      "payDesc": "Cash on Delivery, InstaPay, or Card/Wallet",
+      "retTitle": "14-Day Returns",
+      "retDesc": "Fair inspection-backed return guarantee"
+    }
   },
   "general": {
     "search": "Search...",
@@ -374,5 +391,23 @@
     "privacy": "Privacy Policy",
     "terms": "Terms & Conditions",
     "returns": "Returns & Exchange Policy"
+  },
+  "viewer3d": {
+    "dragHint": "Drag to rotate 360° | Pinch or scroll to zoom",
+    "presetFull": "Full View",
+    "presetFace": "Racket Face",
+    "presetEdge": "Frame & Edge",
+    "presetGrip": "Grip & Handle",
+    "resetCamera": "Reset Camera",
+    "toggleRotate": "Toggle Auto-Rotate",
+    "toggleLight": "Studio Lighting",
+    "fullscreen": "Fullscreen",
+    "quickPreview": "Quick 3D Preview",
+    "interactiveBadge": "Interactive 360° Inspection",
+    "viewFullDetails": "View Full Details",
+    "loadingModel": "Loading 3D model...",
+    "hotspotFace": "12K Carbon — Textured Spin Control",
+    "hotspotCore": "Anti-Vibration EVA PRO Core",
+    "hotspotGrip": "Shock-Absorbing Pro Grip"
   }
 }

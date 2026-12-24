@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { FiArrowLeft, FiArrowRight } from "react-icons/fi";
@@ -23,27 +24,30 @@ export default async function SportGateway({
   const cards = [
     {
       key: "padel",
+      tag: "PADEL ARENA",
       title: tNav("padel"),
       count: counts.padel,
       href: localePath(locale, "/padel"),
-      accentBar: "bg-accent-padel",
-      badgeClass: "text-accent-padel",
+      image: "/images/cards/padel-card.webp",
+      hex: "#00B8FF",
     },
     {
       key: "tennis",
+      tag: "TOUR TENNIS",
       title: tNav("tennis"),
       count: counts.tennis,
       href: localePath(locale, "/tennis"),
-      accentBar: "bg-accent-primary",
-      badgeClass: "text-accent-primary",
+      image: "/images/cards/tennis-card.webp",
+      hex: "#FF5A26",
     },
     {
       key: "shoes",
+      tag: "FOOTWORK LAB",
       title: tNav("shoes"),
       count: counts.shoes,
       href: localePath(locale, "/shoes"),
-      accentBar: "bg-accent-shoes",
-      badgeClass: "text-accent-shoes",
+      image: "/images/cards/shoes-card.webp",
+      hex: "#10B981",
     },
   ];
 
@@ -53,9 +57,7 @@ export default async function SportGateway({
         <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
           {t("title")}
         </h2>
-        <p className="text-sm text-text-secondary sm:text-base">
-          {t("subtitle")}
-        </p>
+        <p className="text-sm text-text-secondary sm:text-base">{t("subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -63,22 +65,62 @@ export default async function SportGateway({
           <Link
             key={card.key}
             href={card.href}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border bg-surface p-7 transition-all duration-300 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-lg"
+            className="ace-perspective-card group relative flex min-h-[300px] flex-col justify-between overflow-hidden rounded-3xl border border-white/12 bg-[#0b0f17] p-7 text-white shadow-xl hover:border-white/30"
           >
-            <div className={`mb-6 h-1 w-14 rounded-full ${card.accentBar}`} />
+            {/* Studio Product Photography Background */}
+            <Image
+              src={card.image}
+              alt={card.title}
+              fill
+              sizes="(min-width: 768px) 33vw, 100vw"
+              quality={84}
+              className="object-cover object-center opacity-75 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-90"
+            />
 
-            <div>
-              <h3 className="text-2xl font-extrabold text-foreground">
-                {card.title}
-              </h3>
-              <p className={`num-tabular mt-1.5 text-xs font-bold ${card.badgeClass}`}>
-                {t("productsCount", { count: card.count })}
-              </p>
+            {/* Dark Readability Gradient + Sport Rim Glow */}
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(7,9,13,0.45) 0%, rgba(7,9,13,0.28) 45%, rgba(7,9,13,0.92) 100%)",
+              }}
+            />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-1 transition-all duration-300 group-hover:h-1.5"
+              style={{ backgroundColor: card.hex }}
+            />
+
+            {/* Top Tag */}
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <span
+                dir="ltr"
+                className="num-tabular inline-flex items-center gap-1.5 rounded-full border bg-[#07090D]/75 px-3 py-1 text-[10px] font-bold tracking-widest backdrop-blur-md"
+                style={{ borderColor: `${card.hex}66`, color: card.hex }}
+              >
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: card.hex }} />
+                {card.tag}
+              </span>
+              {card.count > 0 ? (
+                <span
+                  className="num-tabular rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md"
+                >
+                  {t("productsCount", { count: card.count })}
+                </span>
+              ) : null}
             </div>
 
-            <div className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-foreground transition group-hover:text-accent-primary">
-              <span>{t("explore")}</span>
-              <ArrowIcon className="h-4 w-4 transition-transform group-hover:translate-x-1 rtl:group-hover:-translate-x-1" />
+            {/* Bottom Title & CTA */}
+            <div className="relative z-10 mt-auto pt-24">
+              <h3 className="text-2xl font-extrabold text-white sm:text-3xl">
+                {card.title}
+              </h3>
+              <div
+                className="mt-3 inline-flex items-center gap-2 text-sm font-bold transition group-hover:gap-3"
+                style={{ color: card.hex }}
+              >
+                <span>{t("explore")}</span>
+                <ArrowIcon className="h-4 w-4" />
+              </div>
             </div>
           </Link>
         ))}

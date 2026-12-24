@@ -45,6 +45,15 @@ export async function GET(req: Request) {
   try {
     const result = prepared.isShort
       ? await payload.db.drizzle.execute(sql`
+          WITH brand_hits AS (
+            SELECT
+              brand_id,
+              BOOL_OR(normalized_alias = ${prepared.base}) AS exact_brand
+              FROM brand_aliases
+             WHERE normalized_alias = ${prepared.base}
+                OR normalized_alias LIKE ${prepared.likePrefixBase} ESCAPE '\\'
+             GROUP BY brand_id
+          )
           SELECT
             p.id,
             p.slug,
@@ -58,7 +67,7 @@ export async function GET(req: Request) {
             b.canonical_name AS brand_name,
             CASE
               WHEN psd.normalized_title = ${prepared.base} THEN 100
-              WHEN ba.normalized_alias = ${prepared.base} THEN 90
+              WHEN bh.exact_brand THEN 90
               WHEN psd.normalized_title LIKE ${prepared.likePrefixBase} ESCAPE '\\' THEN 80
               WHEN psd.alt_title LIKE ${prepared.likePrefixAlt} ESCAPE '\\' THEN 75
               ELSE 60
@@ -69,17 +78,12 @@ export async function GET(req: Request) {
           JOIN product_search_documents psd
             ON psd.product_id = p.id AND psd.locale = ${locale}
           LEFT JOIN brands b ON b.id = p.brand_id
-          LEFT JOIN brand_aliases ba
-            ON ba.brand_id = p.brand_id
-           AND (
-             ba.normalized_alias = ${prepared.base}
-             OR ba.normalized_alias LIKE ${prepared.likePrefixBase} ESCAPE '\\'
-           )
+          LEFT JOIN brand_hits bh ON bh.brand_id = p.brand_id
           WHERE p._status = 'published'
             AND (
               psd.normalized_title LIKE ${prepared.likePrefixBase} ESCAPE '\\'
               OR psd.alt_title LIKE ${prepared.likePrefixAlt} ESCAPE '\\'
-              OR ba.id IS NOT NULL
+              OR bh.brand_id IS NOT NULL
             )
           ORDER BY rank_score DESC, p.updated_at DESC
           LIMIT 8

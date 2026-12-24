@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 import {
   buildRedactedPaymobAudit,
   computePaymobTransactionHmac,
+  isPaymobTransactionCaptured,
   verifyPaymobTransactionHmac,
 } from "@/lib/payments/paymob";
 
@@ -109,5 +110,30 @@ describe("Paymob HMAC verification & payload redaction (Gate 1)", () => {
 
     expect(refund1.dedupKey).not.toBe(first.dedupKey);
     expect(refund2.dedupKey).not.toBe(refund1.dedupKey);
+  });
+
+  it("treats real Paymob standalone sales (is_standalone_payment=true, is_capture=false, is_auth=false) as captured", () => {
+    expect(
+      isPaymobTransactionCaptured({
+        success: true,
+        pending: false,
+        is_voided: false,
+        is_auth: false,
+        is_capture: false,
+        is_standalone_payment: true,
+      }),
+    ).toBe(true);
+
+    // Pure authorization hold (is_auth=true, is_capture=false) MUST NOT be treated as captured
+    expect(
+      isPaymobTransactionCaptured({
+        success: true,
+        pending: false,
+        is_voided: false,
+        is_auth: true,
+        is_capture: false,
+        is_standalone_payment: false,
+      }),
+    ).toBe(false);
   });
 });

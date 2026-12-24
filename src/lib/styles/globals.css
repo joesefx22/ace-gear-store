@@ -135,3 +135,93 @@ html[data-theme="dark"] {
     scroll-behavior: auto !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   ACE GEAR STORE — 3D STUDIO, KINETIC AUTH & EDITORIAL ANIMATIONS
+   ═══════════════════════════════════════════════════════════════ */
+@keyframes ace-marquee-ltr {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+@keyframes ace-marquee-rtl {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0); }
+}
+@keyframes ace-dash-flow {
+  0% { stroke-dashoffset: 240; }
+  100% { stroke-dashoffset: 0; }
+}
+@keyframes ace-pulse-ring {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.22); opacity: 0.35; }
+}
+@keyframes ace-float-subtle {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.ace-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: ace-marquee-ltr 34s linear infinite;
+}
+.ace-marquee-track--reverse {
+  display: flex;
+  width: max-content;
+  animation: ace-marquee-rtl 38s linear infinite;
+}
+.ace-marquee-wrapper:hover .ace-marquee-track,
+.ace-marquee-wrapper:hover .ace-marquee-track--reverse {
+  animation-play-state: paused;
+}
+.ace-sourcing-arc {
+  stroke-dasharray: 8 6;
+  animation: ace-dash-flow 8s linear infinite;
+}
+.ace-hotspot-pulse {
+  animation: ace-pulse-ring 2.2s ease-in-out infinite;
+}
+.ace-float-chip {
+  animation: ace-float-subtle 4.5s ease-in-out infinite;
+}
+.ace-glass-hud {
+  background: rgba(14, 17, 24, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(12px);
+}
+.ace-perspective-card {
+  transform-style: preserve-3d;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.ace-perspective-card:hover {
+  transform: perspective(900px) rotateX(2.5deg) rotateY(-2.5deg) translateY(-4px);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ACE GEAR STORE — STICKY CINEMA & SLIDING AUTH ENHANCEMENTS
+   ═══════════════════════════════════════════════════════════════ */
+@keyframes ace-radar-sweep {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes ace-orbit-reverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+.ace-orbit-slow {
+  animation: ace-radar-sweep 28s linear infinite;
+}
+.ace-orbit-reverse {
+  animation: ace-orbit-reverse 22s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ace-orbit-slow,
+  .ace-orbit-reverse,
+  .ace-sourcing-arc,
+  .ace-float-chip,
+  .ace-hotspot-pulse,
+  .ace-marquee-track,
+  .ace-marquee-track--reverse {
+    animation: none !important;
+  }
+}

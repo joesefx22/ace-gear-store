@@ -21,6 +21,7 @@ import {
   type SupportedLocale,
 } from "@/lib/core/constants";
 import { parseMinorUnits, serializeMinor } from "@/lib/core/money";
+import { prepareSearchQuery } from "@/lib/core/search-normalize";
 
 const SORT_MAP: Record<string, string> = {
   newest: "-createdAt",
@@ -247,7 +248,54 @@ export async function queryCatalogProducts(
     andConditions.push({ priceMinor: { less_than_equal: Number(parseMinorUnits(input.maxPriceMinor)) } });
   }
   if (input.q?.trim()) {
-    andConditions.push({ title: { contains: input.q.trim() } });
+    const prepared = prepareSearchQuery(input.q.trim());
+    if (prepared.base) {
+      const searchRes = prepared.isShort
+        ? await payload.db.drizzle.execute(sql`
+            SELECT DISTINCT p.id
+              FROM products p
+              JOIN product_search_documents psd
+                ON psd.product_id = p.id AND psd.locale = ${input.locale}
+             WHERE p._status = 'published'
+               AND (
+                 psd.normalized_title LIKE ${prepared.likePrefixBase} ESCAPE '\\'
+                 OR psd.alt_title LIKE ${prepared.likePrefixAlt} ESCAPE '\\'
+                 OR EXISTS (
+                   SELECT 1 FROM brand_aliases ba
+                    WHERE ba.brand_id = p.brand_id
+                      AND (ba.normalized_alias = ${prepared.base} OR ba.normalized_alias LIKE ${prepared.likePrefixBase} ESCAPE '\\')
+                 )
+               )
+             LIMIT 200
+          `)
+        : await payload.db.drizzle.execute(sql`
+            SELECT DISTINCT p.id
+              FROM products p
+              JOIN product_search_documents psd
+                ON psd.product_id = p.id AND psd.locale = ${input.locale}
+             WHERE p._status = 'published'
+               AND (
+                 psd.normalized_title = ${prepared.base}
+                 OR psd.normalized_title LIKE ${prepared.likePrefixBase} ESCAPE '\\'
+                 OR (${prepared.hasAltVariant} AND psd.alt_title LIKE ${prepared.likePrefixAlt} ESCAPE '\\')
+                 OR psd.search_vector @@ plainto_tsquery('simple', ${prepared.base})
+                 OR similarity(psd.normalized_title, ${prepared.base}) >= 0.25
+                 OR EXISTS (
+                   SELECT 1 FROM brand_aliases ba
+                    WHERE ba.brand_id = p.brand_id
+                      AND (
+                        ba.normalized_alias = ${prepared.base}
+                        OR ba.normalized_alias LIKE ${prepared.likePrefixBase} ESCAPE '\\'
+                        OR similarity(ba.normalized_alias, ${prepared.base}) >= 0.45
+                      )
+                 )
+               )
+             LIMIT 200
+          `);
+      const hitIds = (searchRes.rows ?? []).map((r: any) => Number(r.id)).filter((id) => id > 0);
+      if (!hitIds.length) return { products: [], totalCount: 0, totalPages: 0 };
+      andConditions.push({ id: { in: hitIds } });
+    }
   }
 
   const res = await payload.find({

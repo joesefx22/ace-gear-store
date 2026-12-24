@@ -202,13 +202,48 @@ export async function reconcileProviderTransactionDeltas(
 
   if (refundDeltaMinor > 0n) {
     let resolvedRefundId = params.refundId ?? null;
+    let resolvedRefundAttemptId = params.refundAttemptId ?? null;
+
     if (!resolvedRefundId) {
-      const refRes = await tx.execute(sql`
-        INSERT INTO refunds (payment_id, order_id, amount_minor, reason, status, notes, created_at, updated_at)
-        VALUES (${params.paymentId}, ${params.orderId}, ${refundDeltaMinor.toString()}::bigint, 'admin', 'succeeded', ${`Provider-initiated refund on tx ${params.providerTransactionId}`}, NOW(), NOW())
-        RETURNING id
+      // Match an existing open/processing refund for this payment first so it doesn't stay stuck
+      const existingRefRes = await tx.execute(sql`
+        SELECT id
+          FROM refunds
+         WHERE payment_id = ${params.paymentId}
+           AND status IN ('processing', 'requested')
+           AND amount_minor = ${refundDeltaMinor.toString()}::bigint
+         ORDER BY created_at ASC
+         LIMIT 1
+         FOR UPDATE
       `);
-      resolvedRefundId = Number(refRes.rows?.[0]?.id);
+      const existingRef = existingRefRes.rows?.[0] as any;
+      if (existingRef) {
+        resolvedRefundId = Number(existingRef.id);
+        await tx.execute(sql`
+          UPDATE refunds SET status = 'succeeded', updated_at = NOW() WHERE id = ${resolvedRefundId}
+        `);
+        const activeRefAtt = await tx.execute(sql`
+          SELECT id FROM refund_attempts
+           WHERE refund_id = ${resolvedRefundId}
+             AND status IN ('awaiting_gateway', 'ambiguous_timeout')
+           ORDER BY attempt_number DESC
+           LIMIT 1
+           FOR UPDATE
+        `);
+        if (activeRefAtt.rows?.[0]) {
+          resolvedRefundAttemptId = Number((activeRefAtt.rows[0] as any).id);
+          await tx.execute(sql`
+            UPDATE refund_attempts SET status = 'succeeded', updated_at = NOW() WHERE id = ${resolvedRefundAttemptId}
+          `);
+        }
+      } else {
+        const refRes = await tx.execute(sql`
+          INSERT INTO refunds (payment_id, order_id, amount_minor, reason, status, notes, created_at, updated_at)
+          VALUES (${params.paymentId}, ${params.orderId}, ${refundDeltaMinor.toString()}::bigint, 'admin', 'succeeded', ${`Provider-initiated refund on tx ${params.providerTransactionId}`}, NOW(), NOW())
+          RETURNING id
+        `);
+        resolvedRefundId = Number(refRes.rows?.[0]?.id);
+      }
     }
 
     const refPost = await postLedgerTransaction(tx, {
@@ -217,7 +252,7 @@ export async function reconcileProviderTransactionDeltas(
       attemptId: params.attemptId,
       providerTransactionRecordId: providerTxRecordId,
       refundId: resolvedRefundId,
-      refundAttemptId: params.refundAttemptId,
+      refundAttemptId: resolvedRefundAttemptId,
       provider: params.provider,
       transactionType: "refund_settled",
       isLateProviderEvent: params.isLateProviderEvent,

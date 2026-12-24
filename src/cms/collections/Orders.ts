@@ -1,16 +1,23 @@
+import { sql } from "@payloadcms/db-postgres/drizzle";
 import { addDataAndFileToRequest } from "payload";
 
 import type { CollectionOverride } from "@payloadcms/plugin-ecommerce/types";
-import type { CollectionAfterChangeHook } from "payload";
 
 import { isAdmin } from "@/cms/collections/base-fields";
 import { logAudit } from "@/lib/core/audit";
 import { withPayloadTransaction } from "@/lib/core/db/transaction";
-import { releaseOrderReservations } from "@/lib/core/inventory";
+import {
+  releaseOrderReservations,
+  restoreConvertedOrderInventory,
+} from "@/lib/core/inventory";
 import { computeOrderTotals, parseMinorUnits, serializeMinor } from "@/lib/core/money";
-import { OrderNotifier } from "@/lib/core/order-notifier";
-import { assertFulfillmentTransition, assertOrderTransition, type CancellationReason, type FulfillmentStatus, type OrderStatus } from "@/lib/core/state-machines";
-import { getServerEnv } from "@/lib/env/server";
+import {
+  assertFulfillmentTransition,
+  assertOrderTransition,
+  type CancellationReason,
+  type FulfillmentStatus,
+  type OrderStatus,
+} from "@/lib/core/state-machines";
 
 export const Orders: CollectionOverride = ({ defaultCollection }) => ({
   ...defaultCollection,
@@ -18,10 +25,20 @@ export const Orders: CollectionOverride = ({ defaultCollection }) => ({
     ...(defaultCollection.admin ?? {}),
     group: "الطلبات",
     useAsTitle: "customerName",
-    defaultColumns: ["id", "customerName", "customerPhone", "status", "fulfillmentStatus", "paymentMethod", "totalMinor", "createdAt"],
+    defaultColumns: [
+      "id",
+      "customerName",
+      "customerPhone",
+      "status",
+      "fulfillmentStatus",
+      "paymentMethod",
+      "totalMinor",
+      "createdAt",
+    ],
   },
   access: {
-    read: ({ req }) => (!req.user ? false : isAdmin({ req }) ? true : { customer: { equals: req.user.id } }),
+    read: ({ req }) =>
+      !req.user ? false : isAdmin({ req }) ? true : { customer: { equals: req.user.id } },
     create: () => false,
     update: isAdmin,
     delete: () => false,
@@ -73,24 +90,59 @@ export const Orders: CollectionOverride = ({ defaultCollection }) => ({
         const id = Number(req.routeParams?.id);
         const nextStatus = req.data?.status as OrderStatus | undefined;
         const cancellationReason = (req.data?.cancellationReason ?? "admin_cancelled") as CancellationReason;
-        if (!Number.isSafeInteger(id) || id <= 0 || !nextStatus) return Response.json({ message: "Invalid input" }, { status: 400 });
+        if (!Number.isSafeInteger(id) || id <= 0 || !nextStatus) {
+          return Response.json({ message: "Invalid input" }, { status: 400 });
+        }
 
         try {
           const updated = await withPayloadTransaction(req.payload as any, req, async (txReq, tx) => {
-            const order = (await req.payload.findByID({ collection: "orders", id: String(id), depth: 0, overrideAccess: true, req: txReq })) as any;
-            assertOrderTransition(order.status as OrderStatus, nextStatus, { fulfillmentStatus: order.fulfillmentStatus as FulfillmentStatus, cancellationReason: order.cancellationReason });
+            // Lock order row FOR UPDATE to prevent concurrent status/fulfillment/webhook races
+            const lockRes = await tx.execute(sql`
+              SELECT id, status, fulfillment_status, cancellation_reason
+                FROM orders WHERE id = ${id} FOR UPDATE
+            `);
+            const locked = lockRes.rows?.[0] as any;
+            if (!locked) throw Object.assign(new Error("Order not found"), { statusCode: 404 });
+
+            assertOrderTransition(locked.status as OrderStatus, nextStatus, {
+              fulfillmentStatus: locked.fulfillment_status as FulfillmentStatus,
+              cancellationReason: locked.cancellation_reason,
+            });
+
             const patch: Record<string, unknown> = { status: nextStatus };
+            const adminId = req.user?.id ? Number(req.user.id) : null;
             if (nextStatus === "cancelled") {
               patch.cancellationReason = cancellationReason;
-              await releaseOrderReservations(tx, id, "released");
+              await releaseOrderReservations(tx, id, "released", adminId);
+              // If order was confirmed (reservations already converted to sale before dispatch), restore on_hand stock
+              if (locked.status === "confirmed") {
+                await restoreConvertedOrderInventory(tx, id, adminId);
+              }
             }
-            const doc = await req.payload.update({ collection: "orders", id: String(id), data: patch as any, overrideAccess: true, req: txReq });
-            await logAudit(txReq, { action: "order.status_changed", entity: "orders", entityId: String(id), before: { status: order.status }, after: patch });
+
+            const doc = await req.payload.update({
+              collection: "orders",
+              id: String(id),
+              data: patch as any,
+              overrideAccess: true,
+              req: txReq,
+            });
+
+            await logAudit(txReq, {
+              action: "order.status_changed",
+              entity: "orders",
+              entityId: String(id),
+              before: { status: locked.status },
+              after: patch,
+            });
             return doc;
           });
           return Response.json({ doc: updated });
         } catch (err: any) {
-          return Response.json({ message: err?.message ?? "Status update failed" }, { status: err?.statusCode ?? 400 });
+          return Response.json(
+            { message: err?.message ?? "Status update failed" },
+            { status: err?.statusCode ?? 400 },
+          );
         }
       },
     },
@@ -102,16 +154,47 @@ export const Orders: CollectionOverride = ({ defaultCollection }) => ({
         await addDataAndFileToRequest(req);
         const id = Number(req.routeParams?.id);
         const nextFulfillment = req.data?.fulfillmentStatus as FulfillmentStatus | undefined;
-        if (!Number.isSafeInteger(id) || id <= 0 || !nextFulfillment) return Response.json({ message: "Invalid input" }, { status: 400 });
+        if (!Number.isSafeInteger(id) || id <= 0 || !nextFulfillment) {
+          return Response.json({ message: "Invalid input" }, { status: 400 });
+        }
 
         try {
-          const order = (await req.payload.findByID({ collection: "orders", id: String(id), depth: 0, overrideAccess: true, req })) as any;
-          assertFulfillmentTransition(order.fulfillmentStatus as FulfillmentStatus, nextFulfillment, { orderStatus: order.status as OrderStatus });
-          const updated = await req.payload.update({ collection: "orders", id: String(id), data: { fulfillmentStatus: nextFulfillment } as any, overrideAccess: true, req });
-          await logAudit(req, { action: "order.fulfillment_changed", entity: "orders", entityId: String(id), before: { fulfillmentStatus: order.fulfillmentStatus }, after: { fulfillmentStatus: nextFulfillment } });
+          const updated = await withPayloadTransaction(req.payload as any, req, async (txReq, tx) => {
+            const lockRes = await tx.execute(sql`
+              SELECT id, status, fulfillment_status FROM orders WHERE id = ${id} FOR UPDATE
+            `);
+            const locked = lockRes.rows?.[0] as any;
+            if (!locked) throw Object.assign(new Error("Order not found"), { statusCode: 404 });
+
+            assertFulfillmentTransition(
+              locked.fulfillment_status as FulfillmentStatus,
+              nextFulfillment,
+              { orderStatus: locked.status as OrderStatus },
+            );
+
+            const doc = await req.payload.update({
+              collection: "orders",
+              id: String(id),
+              data: { fulfillmentStatus: nextFulfillment } as any,
+              overrideAccess: true,
+              req: txReq,
+            });
+
+            await logAudit(txReq, {
+              action: "order.fulfillment_changed",
+              entity: "orders",
+              entityId: String(id),
+              before: { fulfillmentStatus: locked.fulfillment_status },
+              after: { fulfillmentStatus: nextFulfillment },
+            });
+            return doc;
+          });
           return Response.json({ doc: updated });
         } catch (err: any) {
-          return Response.json({ message: err?.message ?? "Fulfillment update failed" }, { status: err?.statusCode ?? 400 });
+          return Response.json(
+            { message: err?.message ?? "Fulfillment update failed" },
+            { status: err?.statusCode ?? 400 },
+          );
         }
       },
     },
@@ -123,49 +206,107 @@ export const Orders: CollectionOverride = ({ defaultCollection }) => ({
         await addDataAndFileToRequest(req);
         const id = Number(req.routeParams?.id);
         const incoming = req.data?.items;
-        if (!Number.isSafeInteger(id) || id <= 0 || !Array.isArray(incoming)) return Response.json({ message: "Invalid input" }, { status: 400 });
+        if (!Number.isSafeInteger(id) || id <= 0 || !Array.isArray(incoming)) {
+          return Response.json({ message: "Invalid input" }, { status: 400 });
+        }
 
         try {
-          const updated = await withPayloadTransaction(req.payload as any, req, async (txReq) => {
-            const order = (await req.payload.findByID({ collection: "orders", id: String(id), depth: 0, overrideAccess: true, req: txReq })) as any;
-            const paymentRes = await req.payload.find({ collection: "payments", where: { order: { equals: id } }, limit: 1, depth: 0, overrideAccess: true, req: txReq });
-            const payment = paymentRes.docs[0] as any;
-            if (payment && ((payment.status !== "unpaid" && payment.status !== "pending") || BigInt(payment.capturedAmountMinor ?? 0) > 0n)) {
-              throw Object.assign(new Error("Cannot adjust price after payment has been captured."), { statusCode: 409 });
+          const updated = await withPayloadTransaction(req.payload as any, req, async (txReq, tx) => {
+            const lockRes = await tx.execute(sql`
+              SELECT o.id, p.id AS payment_id, p.status AS payment_status, p.captured_amount_minor
+                FROM orders o
+                LEFT JOIN payments p ON p.order_id = o.id
+               WHERE o.id = ${id}
+               FOR UPDATE OF o, p
+            `);
+            const locked = lockRes.rows?.[0] as any;
+            if (!locked) throw Object.assign(new Error("Order not found"), { statusCode: 404 });
+
+            if (
+              locked.payment_id &&
+              ((locked.payment_status !== "unpaid" && locked.payment_status !== "pending") ||
+                BigInt(locked.captured_amount_minor ?? 0) > 0n)
+            ) {
+              throw Object.assign(
+                new Error("Cannot adjust price after payment has been captured."),
+                { statusCode: 409 },
+              );
             }
+
+            const order = (await req.payload.findByID({
+              collection: "orders",
+              id: String(id),
+              depth: 0,
+              overrideAccess: true,
+              req: txReq,
+            })) as any;
+
             const newItems = (order.items ?? []).map((orig: any) => {
-              const patch = incoming.find((x: any) => x.id === orig.id || Number(x.product) === Number(orig.product));
+              const patch = incoming.find(
+                (x: any) => x.id === orig.id || Number(x.product) === Number(orig.product),
+              );
               if (!patch || patch.unitPriceMinor === undefined) return orig;
               const unitPriceMinor = parseMinorUnits(patch.unitPriceMinor);
-              return { ...orig, unitPriceMinor: Number(unitPriceMinor), lineTotalMinor: Number(unitPriceMinor * BigInt(Number(orig.quantity))) };
+              return {
+                ...orig,
+                unitPriceMinor: Number(unitPriceMinor),
+                lineTotalMinor: Number(unitPriceMinor * BigInt(Number(orig.quantity))),
+              };
             });
+
             const totals = computeOrderTotals({
-              items: newItems.map((i: any) => ({ unitPriceMinor: parseMinorUnits(i.unitPriceMinor), quantity: Number(i.quantity) })),
+              items: newItems.map((i: any) => ({
+                unitPriceMinor: parseMinorUnits(i.unitPriceMinor),
+                quantity: Number(i.quantity),
+              })),
               shippingFeeMinor: parseMinorUnits(order.shippingFeeMinor ?? 0),
               discountMinor: parseMinorUnits(order.discountMinor ?? 0),
               taxMinor: parseMinorUnits(order.taxMinor ?? 0),
             });
-            const doc = await req.payload.update({ collection: "orders", id: String(id), data: { items: newItems, subtotalMinor: Number(totals.subtotalMinor), totalMinor: Number(totals.totalMinor) } as any, overrideAccess: true, req: txReq });
-            if (payment) await req.payload.update({ collection: "payments", id: String(payment.id), data: { expectedAmountMinor: Number(totals.totalMinor) } as any, overrideAccess: true, req: txReq });
-            await logAudit(txReq, { action: "order.price_adjusted", entity: "orders", entityId: String(id), before: { totalMinor: String(order.totalMinor) }, after: { totalMinor: serializeMinor(totals.totalMinor) } });
+
+            const doc = await req.payload.update({
+              collection: "orders",
+              id: String(id),
+              data: {
+                items: newItems,
+                subtotalMinor: Number(totals.subtotalMinor),
+                totalMinor: Number(totals.totalMinor),
+              } as any,
+              overrideAccess: true,
+              req: txReq,
+            });
+
+            if (locked.payment_id) {
+              await tx.execute(sql`
+                UPDATE payments
+                   SET expected_amount_minor = ${totals.totalMinor.toString()}::bigint,
+                       updated_at = NOW()
+                 WHERE id = ${Number(locked.payment_id)}
+              `);
+            }
+
+            await logAudit(txReq, {
+              action: "order.price_adjusted",
+              entity: "orders",
+              entityId: String(id),
+              before: { totalMinor: String(order.totalMinor) },
+              after: { totalMinor: serializeMinor(totals.totalMinor) },
+            });
             return doc;
           });
           return Response.json({ doc: updated });
         } catch (err: any) {
-          return Response.json({ message: err?.message ?? "Price adjustment failed" }, { status: err?.statusCode ?? 400 });
+          return Response.json(
+            { message: err?.message ?? "Price adjustment failed" },
+            { status: err?.statusCode ?? 400 },
+          );
         }
       },
     },
   ],
+  // Notifications are dispatched strictly via the Transactional Outbox (process-outbox.ts)
+  // AFTER commit & successful reserveOrderInventory — NEVER synchronously inside afterChange.
   hooks: {
     ...(defaultCollection.hooks ?? {}),
-    afterChange: [
-      ...((defaultCollection.hooks?.afterChange ?? []) as CollectionAfterChangeHook[]),
-      async ({ operation, doc, req }) => {
-        if (operation !== "create" || !getServerEnv().SEND_EMAIL_WHATSAPP) return doc;
-        await new OrderNotifier(req.payload).send(doc as any);
-        return doc;
-      },
-    ],
   },
 });

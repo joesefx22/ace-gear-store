@@ -65,6 +65,30 @@ const buildAllowedOrigins = (): string[] => {
   return Array.from(origins);
 };
 
+
+const fixEcommerceTypesPlugin = (incomingConfig: any) => ({
+  ...incomingConfig,
+  typescript: {
+    ...incomingConfig.typescript,
+    schema: [
+      ...(incomingConfig.typescript?.schema ?? []),
+      ({ jsonSchema }: { jsonSchema: any }) => {
+        const defs = jsonSchema?.definitions ?? {};
+        const ecomCols = jsonSchema?.properties?.ecommerce?.properties?.collections?.properties;
+        if (ecomCols) {
+          for (const key of Object.keys(ecomCols)) {
+            const ref = ecomCols[key]?.$ref;
+            if (typeof ref === "string" && ref.startsWith("#/definitions/")) {
+              const defName = ref.slice("#/definitions/".length);
+              if (!defs[defName]) delete ecomCols[key];
+            }
+          }
+        }
+        return jsonSchema;
+      },
+    ],
+  },
+});
 export default buildConfig({
   admin: {
     user: Users.slug,
@@ -81,7 +105,7 @@ export default buildConfig({
   },
   localization: {
     locales: [
-      { label: "العربية", code: "ar", rtl: true },
+      { label: "Ã˜Â§Ã™â€žÃ˜Â¹Ã˜Â±Ã˜Â¨Ã™Å Ã˜Â©", code: "ar", rtl: true },
       { label: "English", code: "en" },
     ],
     defaultLocale: "ar",
@@ -117,10 +141,11 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: serverEnv.DATABASE_URL,
-      max: serverEnv.DATABASE_POOL_MAX,
-      ssl: serverEnv.DATABASE_SSL ? { rejectUnauthorized: false } : false,
+      max: serverEnv.DATABASE_POOL_MAX, keepAlive: true, idleTimeoutMillis: 20000, connectionTimeoutMillis: 30000,
+      ssl: serverEnv.DATABASE_SSL ? { rejectUnauthorized: serverEnv.DATABASE_SSL_REJECT_UNAUTHORIZED } : false,
     },
     push: false,
+    migrationDir: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "cms/migrations"),
     prodMigrations: migrations,
   }),
   editor: lexicalEditor({
@@ -151,7 +176,8 @@ export default buildConfig({
       })
     : undefined,
   cors: buildAllowedOrigins(),
-  plugins,
+  csrf: buildAllowedOrigins(),
+  plugins: [...plugins, fixEcommerceTypesPlugin],
   secret: serverEnv.PAYLOAD_SECRET,
   typescript: {
     outputFile: path.resolve(path.dirname(fileURLToPath(import.meta.url)), "lib/core/payload-types.ts"),

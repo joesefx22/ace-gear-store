@@ -193,7 +193,13 @@ export async function processInboxEventById(
       const expectedAmountMinor = parseMinorUnits(payBefore.expected_amount_minor);
 
       const isCaptured =
-        data.success && !data.pending && !data.isVoided && (data.isCaptured || data.capturedAmountCents > 0);
+        data.success &&
+        !data.pending &&
+        !data.isVoided &&
+        (data.isCaptured ||
+          (data as any).isCapture === true ||
+          data.capturedAmountCents > 0 ||
+          ((data as any).isAuth !== true && (data as any).isStandalonePayment !== false));
       const reportedCapturedMinor = isCaptured
         ? parseMinorUnits(data.capturedAmountCents || data.amountCents)
         : 0n;
@@ -250,6 +256,7 @@ export async function processInboxEventById(
                 sql`SELECT product_id, variant_id, quantity FROM orders_items WHERE _parent_id = ${orderId}`,
               );
               let reReserved = false;
+              await tx.execute(sql`SAVEPOINT sp_late_capture_reserve`);
               try {
                 await reserveOrderInventory(
                   tx,
@@ -264,8 +271,11 @@ export async function processInboxEventById(
                 await convertOrderReservationsToSale(tx, orderId, {
                   reason: "late_paymob_capture_recovered",
                 });
+                await tx.execute(sql`RELEASE SAVEPOINT sp_late_capture_reserve`);
                 reReserved = true;
               } catch (stockErr) {
+                await tx.execute(sql`ROLLBACK TO SAVEPOINT sp_late_capture_reserve`);
+                await tx.execute(sql`RELEASE SAVEPOINT sp_late_capture_reserve`);
                 if (!(stockErr instanceof InsufficientStockError)) throw stockErr;
               }
 

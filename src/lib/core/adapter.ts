@@ -73,6 +73,9 @@ export function toProductCardDTO(raw: any, variantAvailableSum?: number): Produc
         : null,
     available,
     primaryImage: toMediaDTO(raw.primaryImage) ?? toMediaDTO(primaryFromGallery),
+    has3DModel: Boolean(raw.glbModel),
+    glbModelUrl: toMediaDTO(raw.glbModel)?.url ?? null,
+    specs: raw.specs ? { ...raw.specs } : null,
   };
 }
 

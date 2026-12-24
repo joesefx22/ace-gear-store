@@ -28,6 +28,9 @@ export const publicEnv = {
     process.env.NEXT_PUBLIC_BASE_URL ||
     "http://localhost:3344",
   BLOB_URL: process.env.NEXT_PUBLIC_BLOB_URL || undefined,
+  HERO_VIDEO_URL: (process.env.NEXT_PUBLIC_HERO_VIDEO_URL || "").trim() || undefined,
+  HERO_FRAMES_BASE_URL: (process.env.NEXT_PUBLIC_HERO_FRAMES_BASE_URL || "").trim().replace(/\/+$/, "") || undefined,
+  HERO_FRAMES_COUNT: Math.max(0, Number(process.env.NEXT_PUBLIC_HERO_FRAMES_COUNT || 0) || 0),
   LOCAL: LOCALE_CONFIG[resolveLocale(process.env.NEXT_PUBLIC_LANG)],
 
   PAYMENT_ENABLED: truthy(process.env.NEXT_PUBLIC_PAYMENT_ENABLED),

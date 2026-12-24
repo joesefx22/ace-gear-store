@@ -66,7 +66,7 @@ export default function Header({
               priority
             />
           ) : (
-            <span>
+            <span dir="ltr" className="inline-flex items-baseline tracking-tight">
               Ace Gear<span className="text-accent-primary">.</span>
             </span>
           )}

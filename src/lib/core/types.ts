@@ -57,6 +57,9 @@ export type ProductCardDTO = {
   originalPriceMinor: string | null;
   available: number;
   primaryImage: MediaAssetDTO | null;
+  has3DModel?: boolean;
+  glbModelUrl?: string | null;
+  specs?: ProductSpecsDTO | null;
 };
 
 export type VariantOptionDTO = {

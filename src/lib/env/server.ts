@@ -12,6 +12,7 @@ const serverEnvSchema = z
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
     DATABASE_SSL: z.enum(["true", "false", "1", "0"]).optional(),
+    DATABASE_SSL_REJECT_UNAUTHORIZED: z.enum(["true", "false", "1", "0"]).optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
 
     PAYLOAD_SECRET: z.string().min(32, "PAYLOAD_SECRET must be at least 32 characters"),
@@ -105,6 +106,7 @@ export type ServerEnv = {
   NODE_ENV: "development" | "production" | "test";
   DATABASE_URL: string;
   DATABASE_SSL: boolean;
+  DATABASE_SSL_REJECT_UNAUTHORIZED: boolean;
   DATABASE_POOL_MAX: number;
   PAYLOAD_SECRET: string;
   PREVIEW_SECRET: string;
@@ -167,6 +169,7 @@ export function getServerEnv(): ServerEnv {
         NODE_ENV: (process.env.NODE_ENV as ServerEnv["NODE_ENV"]) || "development",
         DATABASE_URL: process.env.DATABASE_URL || "",
         DATABASE_SSL: process.env.DATABASE_SSL as "true" | "false" | "1" | "0" | undefined,
+        DATABASE_SSL_REJECT_UNAUTHORIZED: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED as "true" | "false" | "1" | "0" | undefined,
         DATABASE_POOL_MAX: Number(process.env.DATABASE_POOL_MAX || 10),
         PAYLOAD_SECRET: process.env.PAYLOAD_SECRET || "",
         PREVIEW_SECRET: process.env.PREVIEW_SECRET || "",
@@ -215,6 +218,10 @@ export function getServerEnv(): ServerEnv {
     NODE_ENV: raw.NODE_ENV,
     DATABASE_URL: raw.DATABASE_URL,
     DATABASE_SSL: sslEnabled,
+    DATABASE_SSL_REJECT_UNAUTHORIZED:
+      raw.DATABASE_SSL_REJECT_UNAUTHORIZED !== undefined
+        ? truthy(raw.DATABASE_SSL_REJECT_UNAUTHORIZED)
+        : false,
     DATABASE_POOL_MAX:
       Number.isFinite(raw.DATABASE_POOL_MAX) && raw.DATABASE_POOL_MAX > 0
         ? raw.DATABASE_POOL_MAX

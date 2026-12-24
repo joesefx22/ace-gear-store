@@ -7,11 +7,11 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
     CREATE OR REPLACE FUNCTION normalize_arabic_base(input TEXT)
     RETURNS TEXT LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-      SELECT trim(regexp_replace(translate(regexp_replace(lower(COALESCE(input, '')), '[\\u064B-\\u065F\\u0670\\u0640]', '', 'g'), 'أإآى', 'اااي'), '[[:space:]]+', ' ', 'g'));
+      SELECT trim(regexp_replace(translate(regexp_replace(lower(COALESCE(input, '')), '[\\u064B-\\u065F\\u0670\\u0640]', '', 'g'), 'Ã˜Â£Ã˜Â¥Ã˜Â¢Ã™â€°', 'Ã˜Â§Ã˜Â§Ã˜Â§Ã™Å '), '[[:space:]]+', ' ', 'g'));
     $$;
     CREATE OR REPLACE FUNCTION normalize_arabic_alt(input TEXT)
     RETURNS TEXT LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-      SELECT replace(normalize_arabic_base(input), 'ة', 'ه');
+      SELECT replace(normalize_arabic_base(input), 'Ã˜Â©', 'Ã™â€¡');
     $$;
   `);
 
@@ -168,10 +168,11 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   `);
 
   await db.execute(sql`
-    CREATE UNIQUE INDEX IF NOT EXISTS uq_payment_attempts_one_active_per_order ON payment_attempts (order_id) WHERE status::text IN ('initiating', 'awaiting_gateway', 'ambiguous_timeout');
-    CREATE UNIQUE INDEX IF NOT EXISTS uq_refund_attempts_one_active_per_refund ON refund_attempts (refund_id) WHERE status::text IN ('initiating', 'awaiting_gateway', 'ambiguous_timeout');
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_payment_attempts_one_active_per_order ON payment_attempts (order_id) WHERE status IN ('initiating', 'awaiting_gateway', 'ambiguous_timeout');
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_refund_attempts_one_active_per_refund ON refund_attempts (refund_id) WHERE status IN ('initiating', 'awaiting_gateway', 'ambiguous_timeout');
     CREATE UNIQUE INDEX IF NOT EXISTS uq_refund_attempts_provider_refund_id ON refund_attempts (provider_refund_id) WHERE provider_refund_id IS NOT NULL;
     CREATE UNIQUE INDEX IF NOT EXISTS uq_integration_events_provider_dedup ON integration_events (provider, dedup_key);
+    DELETE FROM brand_aliases a USING brand_aliases b WHERE a.id > b.id AND a.brand_id = b.brand_id AND a.normalized_alias = b.normalized_alias;
     CREATE UNIQUE INDEX IF NOT EXISTS uq_brand_aliases_brand_norm ON brand_aliases (brand_id, normalized_alias);
     CREATE UNIQUE INDEX IF NOT EXISTS uq_reviews_product_author_email ON reviews (product_id, author_email);
     CREATE UNIQUE INDEX IF NOT EXISTS uq_products_gallery_one_primary ON products_gallery (_parent_id) WHERE is_primary = true;
@@ -181,12 +182,13 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_products_price_minor ON products (price_minor);
     CREATE INDEX IF NOT EXISTS idx_orders_customer_created ON orders (customer_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_orders_status_fulfillment ON orders (status, fulfillment_status, created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_inv_res_active_target_expiry ON inventory_reservations (product_id, variant_id, expires_at) WHERE status::text = 'active';
+    CREATE INDEX IF NOT EXISTS idx_inv_res_active_target_expiry ON inventory_reservations (product_id, variant_id, expires_at) WHERE status = 'active';
     CREATE INDEX IF NOT EXISTS idx_inv_res_order_status ON inventory_reservations (order_id, status);
     CREATE INDEX IF NOT EXISTS idx_payment_attempts_status_expiry ON payment_attempts (status, expires_at);
     CREATE INDEX IF NOT EXISTS idx_integration_events_worker ON integration_events (provider, status, locked_until);
     CREATE INDEX IF NOT EXISTS idx_integration_events_retention ON integration_events (retention_expires_at);
-    CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox_events (status, next_attempt_at) WHERE status::text IN ('pending', 'failed');
+    ALTER TABLE outbox_events ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ NULL;
+    CREATE INDEX IF NOT EXISTS idx_outbox_pending ON outbox_events (status, next_attempt_at, locked_until) WHERE status IN ('pending', 'failed', 'processing');
     CREATE INDEX IF NOT EXISTS idx_audit_logs_entity_created ON audit_logs (entity, entity_id, created_at DESC);
   `);
 
@@ -234,6 +236,9 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     CREATE OR REPLACE FUNCTION enforce_cod_settlement_cap() RETURNS TRIGGER LANGUAGE plpgsql AS $$
     DECLARE v_collected BIGINT; v_settled BIGINT;
     BEGIN
+      IF TG_OP = 'UPDATE' OR TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'settlement_batches_shipments rows are immutable after settlement; post a reversal adjustment instead.';
+      END IF;
       SELECT cod_collected_minor, cod_settled_minor INTO v_collected, v_settled FROM shipments WHERE id = NEW.shipment_id FOR UPDATE;
       IF NOT FOUND THEN RAISE EXCEPTION 'Shipment % not found for COD settlement', NEW.shipment_id; END IF;
       IF v_collected IS NULL OR v_collected <= 0 THEN RAISE EXCEPTION 'Shipment % has no collected COD amount to settle', NEW.shipment_id; END IF;
@@ -243,7 +248,7 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     END;
     $$;
     DROP TRIGGER IF EXISTS trg_settlement_batch_shipments_cap ON settlement_batches_shipments;
-    CREATE TRIGGER trg_settlement_batch_shipments_cap BEFORE INSERT ON settlement_batches_shipments FOR EACH ROW EXECUTE FUNCTION enforce_cod_settlement_cap();
+    CREATE TRIGGER trg_settlement_batch_shipments_cap BEFORE INSERT OR UPDATE OR DELETE ON settlement_batches_shipments FOR EACH ROW EXECUTE FUNCTION enforce_cod_settlement_cap();
   `);
 }
 
@@ -264,9 +269,85 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
     DROP TABLE IF EXISTS product_search_documents;
     DROP FUNCTION IF EXISTS normalize_arabic_alt(TEXT);
     DROP FUNCTION IF EXISTS normalize_arabic_base(TEXT);
-    ALTER TABLE products DROP COLUMN IF EXISTS available;
-    ALTER TABLE variants DROP COLUMN IF EXISTS available;
+    DROP INDEX IF EXISTS idx_audit_logs_entity_created;
+    DROP INDEX IF EXISTS idx_outbox_pending;
+    DROP INDEX IF EXISTS idx_integration_events_retention;
+    DROP INDEX IF EXISTS idx_integration_events_worker;
+    DROP INDEX IF EXISTS idx_payment_attempts_status_expiry;
+    DROP INDEX IF EXISTS idx_inv_res_order_status;
+    DROP INDEX IF EXISTS idx_inv_res_active_target_expiry;
+    DROP INDEX IF EXISTS idx_orders_status_fulfillment;
+    DROP INDEX IF EXISTS idx_orders_customer_created;
+    DROP INDEX IF EXISTS idx_products_price_minor;
+    DROP INDEX IF EXISTS idx_products_catalog_filter;
+    DROP INDEX IF EXISTS idx_brand_aliases_norm_trgm;
+    DROP INDEX IF EXISTS idx_brand_aliases_lang_prefix;
+    DROP INDEX IF EXISTS uq_products_gallery_one_primary;
+    DROP INDEX IF EXISTS uq_reviews_product_author_email;
+    DROP INDEX IF EXISTS uq_brand_aliases_brand_norm;
+    DROP INDEX IF EXISTS uq_integration_events_provider_dedup;
+    DROP INDEX IF EXISTS uq_refund_attempts_provider_refund_id;
+    DROP INDEX IF EXISTS uq_refund_attempts_one_active_per_refund;
+    DROP INDEX IF EXISTS uq_payment_attempts_one_active_per_order;
+
+    ALTER TABLE settlement_batches_shipments DROP CONSTRAINT IF EXISTS uq_settlement_batch_shipment, DROP CONSTRAINT IF EXISTS chk_settlement_amount;
+    ALTER TABLE carts DROP CONSTRAINT IF EXISTS chk_carts_owner_or_guest;
+    ALTER TABLE return_requests_items DROP CONSTRAINT IF EXISTS chk_return_items_qty, DROP CONSTRAINT IF EXISTS fk_return_items_variant_product;
+    ALTER TABLE inventory_movements DROP CONSTRAINT IF EXISTS fk_inv_mov_variant_product;
+    ALTER TABLE inventory_reservations DROP CONSTRAINT IF EXISTS chk_inv_res_qty, DROP CONSTRAINT IF EXISTS fk_inv_res_variant_product;
+    ALTER TABLE orders_items DROP CONSTRAINT IF EXISTS chk_orders_items_qty_prices, DROP CONSTRAINT IF EXISTS fk_orders_items_variant_product;
+    ALTER TABLE orders DROP CONSTRAINT IF EXISTS chk_orders_owner_or_guest, DROP CONSTRAINT IF EXISTS chk_orders_totals;
+    ALTER TABLE instapay_proofs DROP CONSTRAINT IF EXISTS chk_instapay_amount, DROP CONSTRAINT IF EXISTS chk_instapay_verified_fields, DROP CONSTRAINT IF EXISTS fk_instapay_payment_order;
+    ALTER TABLE payment_transactions
+      DROP CONSTRAINT IF EXISTS chk_payment_tx_amount,
+      DROP CONSTRAINT IF EXISTS chk_payment_tx_cod_collected,
+      DROP CONSTRAINT IF EXISTS chk_payment_tx_cod_settled,
+      DROP CONSTRAINT IF EXISTS chk_payment_tx_refund_settled,
+      DROP CONSTRAINT IF EXISTS chk_payment_tx_reversal,
+      DROP CONSTRAINT IF EXISTS fk_payment_tx_payment_order,
+      DROP CONSTRAINT IF EXISTS fk_payment_tx_attempt_payment,
+      DROP CONSTRAINT IF EXISTS fk_payment_tx_prov_tx_payment,
+      DROP CONSTRAINT IF EXISTS fk_payment_tx_refund_payment,
+      DROP CONSTRAINT IF EXISTS fk_payment_tx_refund_att_refund,
+      DROP CONSTRAINT IF EXISTS fk_payment_tx_shipment_order;
+    ALTER TABLE shipments DROP CONSTRAINT IF EXISTS uq_shipments_id_order, DROP CONSTRAINT IF EXISTS chk_shipments_cod_bounds;
+    ALTER TABLE refund_attempts
+      DROP CONSTRAINT IF EXISTS uq_refund_attempts_id_refund,
+      DROP CONSTRAINT IF EXISTS uq_refund_attempts_refund_num,
+      DROP CONSTRAINT IF EXISTS chk_refund_attempts_amount,
+      DROP CONSTRAINT IF EXISTS fk_refund_attempts_refund_payment,
+      DROP CONSTRAINT IF EXISTS fk_refund_attempts_prov_tx_payment;
+    ALTER TABLE refunds
+      DROP CONSTRAINT IF EXISTS uq_refunds_id_payment,
+      DROP CONSTRAINT IF EXISTS chk_refunds_amount,
+      DROP CONSTRAINT IF EXISTS fk_refunds_payment_order,
+      DROP CONSTRAINT IF EXISTS fk_refunds_return_order;
+    ALTER TABLE return_requests DROP CONSTRAINT IF EXISTS uq_return_requests_id_order;
+    ALTER TABLE provider_transactions
+      DROP CONSTRAINT IF EXISTS uq_provider_tx_id_payment,
+      DROP CONSTRAINT IF EXISTS uq_provider_tx_provider_ext,
+      DROP CONSTRAINT IF EXISTS chk_provider_tx_totals,
+      DROP CONSTRAINT IF EXISTS fk_provider_tx_payment_order,
+      DROP CONSTRAINT IF EXISTS fk_provider_tx_attempt_payment;
+    ALTER TABLE payment_attempts
+      DROP CONSTRAINT IF EXISTS uq_payment_attempts_id_payment,
+      DROP CONSTRAINT IF EXISTS uq_payment_attempts_order_num,
+      DROP CONSTRAINT IF EXISTS chk_payment_attempts_amount,
+      DROP CONSTRAINT IF EXISTS fk_payment_attempts_payment_order;
+    ALTER TABLE payments DROP CONSTRAINT IF EXISTS uq_payments_id_order, DROP CONSTRAINT IF EXISTS chk_payments_totals;
+    ALTER TABLE variants
+      DROP CONSTRAINT IF EXISTS uq_variants_id_product,
+      DROP CONSTRAINT IF EXISTS chk_variants_quad_stock,
+      DROP CONSTRAINT IF EXISTS chk_variants_prices,
+      DROP COLUMN IF EXISTS available;
+    ALTER TABLE products
+      DROP CONSTRAINT IF EXISTS chk_products_quad_stock,
+      DROP CONSTRAINT IF EXISTS chk_products_zero_parent_when_variants,
+      DROP CONSTRAINT IF EXISTS chk_products_prices,
+      DROP CONSTRAINT IF EXISTS chk_products_used_grade,
+      DROP COLUMN IF EXISTS available;
     ALTER TABLE media3d DROP CONSTRAINT IF EXISTS chk_media3d_max_size;
     ALTER TABLE private_sell_request_media DROP CONSTRAINT IF EXISTS chk_private_sell_media_size;
+    ALTER TABLE outbox_events DROP COLUMN IF EXISTS locked_until;
   `);
 }

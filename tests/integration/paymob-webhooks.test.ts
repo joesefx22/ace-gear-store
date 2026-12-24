@@ -43,10 +43,8 @@ function makeSignedCallback(params: {
     integration_id: 1001,
     is_3d_secure: true,
     is_auth: false,
-    is_capture: params.isCaptured,
-    is_captured: params.isCaptured,
-    captured_amount:
-      params.capturedAmount ?? (params.isCaptured ? params.amountCents : 0),
+    is_capture: false,
+    is_standalone_payment: params.isCaptured,
     is_refunded: Boolean(params.isRefunded),
     refunded_amount_cents: params.refundedAmountCents ?? 0,
     is_standalone_payment: true,

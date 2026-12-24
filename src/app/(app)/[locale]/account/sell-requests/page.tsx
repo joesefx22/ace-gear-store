@@ -31,7 +31,8 @@ export default async function AccountSellRequestsPage({
     sort: "-createdAt",
     depth: 0,
     limit: 50,
-    overrideAccess: true,
+    overrideAccess: false,
+    user: user as any,
   });
 
   return (

@@ -9,7 +9,7 @@ import type { Payload, PayloadRequest } from "payload";
 import { logAudit } from "@/lib/core/audit";
 import { withPayloadTransaction } from "@/lib/core/db/transaction";
 import { type MinorAmount, parseMinorUnits } from "@/lib/core/money";
-import { assertRefundTransition, type RefundStatus } from "@/lib/core/state-machines";
+import { assertRefundAttemptTransition, assertRefundTransition, type RefundStatus } from "@/lib/core/state-machines";
 import {
   applyPaymentAggregateDelta,
   postLedgerTransaction,
@@ -150,28 +150,43 @@ export async function executePaymobRefund(params: {
       amountMinor: claimed.refundAmount,
     });
     await withPayloadTransaction(params.payload as any, params.req, async (_txReq, tx) => {
+      // Strictly follow RefundAttempt state machine: initiating -> awaiting_gateway (-> succeeded)
+      assertRefundAttemptTransition("initiating", "awaiting_gateway");
+      await tx.execute(
+        sql`UPDATE refund_attempts SET status = 'awaiting_gateway', provider_refund_id = ${gatewayRes.providerRefundId}, updated_at = NOW() WHERE id = ${claimed.attemptId} AND status = 'initiating'`,
+      );
+
       if (gatewayRes.succeededImmediately) {
+        assertRefundAttemptTransition("awaiting_gateway", "succeeded");
         await tx.execute(
-          sql`UPDATE refund_attempts SET status = 'succeeded', provider_refund_id = ${gatewayRes.providerRefundId}, updated_at = NOW() WHERE id = ${claimed.attemptId}`,
+          sql`UPDATE refund_attempts SET status = 'succeeded', updated_at = NOW() WHERE id = ${claimed.attemptId} AND status = 'awaiting_gateway'`,
         );
         await tx.execute(
           sql`UPDATE refunds SET status = 'succeeded', updated_at = NOW() WHERE id = ${params.refundId}`,
         );
+
+        // Fresh FOR UPDATE read of provider_transactions avoids stale cumulative sums under concurrent refunds
+        const freshPtRes = await tx.execute(sql`
+          SELECT last_reported_captured_minor, last_reported_refunded_minor
+            FROM provider_transactions
+           WHERE id = ${params.providerTransactionRecordId}
+           FOR UPDATE
+        `);
+        const freshPt = freshPtRes.rows?.[0] as any;
+        const freshCaptured = parseMinorUnits(freshPt?.last_reported_captured_minor ?? claimed.prevReportedCaptured);
+        const freshRefunded = parseMinorUnits(freshPt?.last_reported_refunded_minor ?? claimed.prevReportedRefunded);
+
         await reconcileProviderTransactionDeltas(tx, {
           paymentId: claimed.paymentId,
           orderId: claimed.orderId,
           provider: "paymob",
           providerTransactionId: claimed.providerTransactionId,
-          reportedCapturedMinor: claimed.prevReportedCaptured,
-          reportedRefundedMinor: claimed.prevReportedRefunded + claimed.refundAmount,
+          reportedCapturedMinor: freshCaptured,
+          reportedRefundedMinor: freshRefunded + claimed.refundAmount,
           isLateProviderEvent: false,
           refundId: params.refundId,
           refundAttemptId: claimed.attemptId,
         });
-      } else {
-        await tx.execute(
-          sql`UPDATE refund_attempts SET status = 'awaiting_gateway', provider_refund_id = ${gatewayRes.providerRefundId}, updated_at = NOW() WHERE id = ${claimed.attemptId}`,
-        );
       }
     });
     return {
@@ -181,8 +196,10 @@ export async function executePaymobRefund(params: {
   } catch (err) {
     const isAmbiguous = !(err instanceof PaymobGatewayError) || err.kind !== "definitive_rejection";
     await withPayloadTransaction(params.payload as any, params.req, async (_txReq, tx) => {
+      const nextAttStatus = isAmbiguous ? "ambiguous_timeout" : "failed";
+      assertRefundAttemptTransition("initiating", nextAttStatus);
       await tx.execute(
-        sql`UPDATE refund_attempts SET status = ${isAmbiguous ? "ambiguous_timeout" : "failed"}, updated_at = NOW() WHERE id = ${claimed.attemptId}`,
+        sql`UPDATE refund_attempts SET status = ${nextAttStatus}, updated_at = NOW() WHERE id = ${claimed.attemptId} AND status = 'initiating'`,
       );
       if (!isAmbiguous) {
         await tx.execute(

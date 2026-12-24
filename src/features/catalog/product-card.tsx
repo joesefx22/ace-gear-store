@@ -7,8 +7,9 @@ import type { ProductCardDTO } from "@/lib/core/types";
 
 import { Badge, ConditionBadge } from "@/components/ui/badge";
 import Price from "@/components/ui/price";
+import { ProductCard3DTrigger } from "@/features/catalog/quick-3d-modal";
 import { computeDiscountPercent, parseMinorUnits } from "@/lib/core/money";
-import { localePath } from "@/lib/core/util";
+import { getSportAccent, localePath } from "@/lib/core/util";
 
 export default async function ProductCard({
   product,
@@ -27,6 +28,7 @@ export default async function ProductCard({
     ? parseMinorUnits(product.originalPriceMinor)
     : null;
   const discountPct = computeDiscountPercent(price, orig);
+  const accent = getSportAccent(product.sportType);
 
   const conditionLabel =
     product.condition === "used" && product.conditionGrade
@@ -36,42 +38,47 @@ export default async function ProductCard({
   const isOutOfStock = product.available <= 0;
 
   return (
-    <Link
-      href={localePath(locale, `/product/${product.slug}`)}
+    <div
       data-testid="product-card"
       data-product-id={product.id}
       data-product-slug={product.slug}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-300 hover:-translate-y-1 hover:border-border-strong hover:shadow-xl"
+      style={{ ["--card-sport-glow" as string]: accent.glow }}
     >
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface-studio">
-        {product.primaryImage?.url ? (
-          <Image
-            src={product.primaryImage.url}
-            alt={product.primaryImage.alt || product.title}
-            fill
-            sizes="(min-width: 1280px) 24vw, (min-width: 768px) 32vw, 48vw"
-            quality={82}
-            className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-text-muted">
-            {product.brand?.canonicalName || "ACE GEAR"}
-          </div>
-        )}
+        <Link
+          href={localePath(locale, `/product/${product.slug}`)}
+          className="block h-full w-full"
+        >
+          {product.primaryImage?.url ? (
+            <Image
+              src={product.primaryImage.url}
+              alt={product.primaryImage.alt || product.title}
+              fill
+              sizes="(min-width: 1280px) 24vw, (min-width: 768px) 32vw, 48vw"
+              quality={82}
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-text-muted">
+              {product.brand?.canonicalName || "ACE GEAR"}
+            </div>
+          )}
+        </Link>
 
         <ConditionBadge
           condition={product.condition}
           conditionGrade={product.conditionGrade}
           label={conditionLabel}
           size="sm"
-          className="absolute start-2.5 top-2.5"
+          className="pointer-events-none absolute start-2.5 top-2.5"
         />
 
         {isOutOfStock ? (
           <Badge
             variant="neutral"
             size="sm"
-            className="absolute end-2.5 top-2.5 border-transparent bg-black/75 text-white"
+            className="pointer-events-none absolute end-2.5 top-2.5 border-transparent bg-black/75 text-white"
           >
             {tProduct("outOfStock")}
           </Badge>
@@ -79,14 +86,19 @@ export default async function ProductCard({
           <Badge
             variant="error"
             size="sm"
-            className="num-tabular absolute end-2.5 top-2.5 border-transparent bg-error text-white"
+            className="num-tabular pointer-events-none absolute end-2.5 top-2.5 border-transparent bg-error text-white"
           >
             -{discountPct}%
           </Badge>
         ) : null}
+
+        <ProductCard3DTrigger product={product} locale={locale} />
       </div>
 
-      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3.5 sm:p-4">
+      <Link
+        href={localePath(locale, `/product/${product.slug}`)}
+        className="flex flex-1 flex-col justify-between gap-2.5 p-3.5 sm:p-4"
+      >
         <div>
           {product.brand ? (
             <p className="text-[11px] font-bold uppercase tracking-wider text-text-muted">
@@ -115,7 +127,7 @@ export default async function ProductCard({
             />
           ) : null}
         </div>
-      </div>
-    </Link>
+      </Link>
+    </div>
   );
 }

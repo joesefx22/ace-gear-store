@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { DEFAULT_THEME, publicEnv } from "@/lib/env/public";
 
 export default function Head() {
@@ -22,10 +23,7 @@ export default function Head() {
           crossOrigin="anonymous"
         />
       ))}
-      <script
-        id="ace-theme-init"
-        dangerouslySetInnerHTML={{ __html: themeInitScript }}
-      />
+      <Script id="ace-theme-init" strategy="beforeInteractive">{themeInitScript}</Script>
     </head>
   );
 }

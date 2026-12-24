@@ -1,11 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
-import { FiEye, FiEyeOff } from "react-icons/fi";
+import { FiEye, FiEyeOff, FiLock, FiMail, FiUser } from "react-icons/fi";
 import { toast } from "sonner";
 
 import type { SupportedLocale } from "@/lib/core/constants";
@@ -13,7 +12,10 @@ import type { SupportedLocale } from "@/lib/core/constants";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
 import Label from "@/components/ui/label";
-import { localePath } from "@/lib/core/util";
+import AuthKineticStage, {
+  type AuthKineticState,
+} from "@/features/auth/auth-kinetic-stage";
+import { cn, localePath } from "@/lib/core/util";
 
 function setVisualAuthCookie(): void {
   if (typeof document === "undefined") return;
@@ -22,7 +24,7 @@ function setVisualAuthCookie(): void {
 }
 
 export default function AuthShell({
-  mode,
+  mode: initialMode,
   locale,
 }: {
   mode: "login" | "register";
@@ -32,11 +34,25 @@ export default function AuthShell({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPass, setShowPass] = useState(false);
+  // Local mode state drives the TRUE smooth sliding panel animation without page reload!
+  const [activeMode, setActiveMode] = useState<"login" | "register">(initialMode);
+
+  // Separate form states so switching smoothly doesn't clash fields
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPass, setShowLoginPass] = useState(false);
+
+  const [regName, setRegName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [showRegPass, setShowRegPass] = useState(false);
+
   const [loading, setLoading] = useState(false);
+  const [kineticState, setKineticState] = useState<AuthKineticState>("idle");
+
+  useEffect(() => {
+    setActiveMode(initialMode);
+  }, [initialMode]);
 
   useEffect(() => {
     const errCode = searchParams.get("error");
@@ -51,20 +67,42 @@ export default function AuthShell({
     toast.error(t(`oauthErrors.${key}` as any));
   }, [searchParams, t]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const switchMode = useCallback(
+    (next: "login" | "register") => {
+      setActiveMode(next);
+      setKineticState("idle");
+      if (typeof window !== "undefined") {
+        const nextUrl = localePath(
+          locale,
+          next === "login" ? "/login" : "/register",
+        );
+        window.history.replaceState(null, "", nextUrl);
+      }
+    },
+    [locale],
+  );
+
+  const submitAuth = async (
+    targetMode: "login" | "register",
+    e: React.FormEvent,
+  ) => {
     e.preventDefault();
     setLoading(true);
+    setKineticState("submitting");
 
     try {
       const endpoint =
-        mode === "register" ? "/api/auth/register" : "/api/users/login";
+        targetMode === "register" ? "/api/auth/register" : "/api/users/login";
+      const payloadBody =
+        targetMode === "register"
+          ? { name: regName, email: regEmail, password: regPassword }
+          : { email: loginEmail, password: loginPassword };
+
       const res = await fetch(endpoint, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          mode === "register" ? { name, email, password } : { email, password },
-        ),
+        body: JSON.stringify(payloadBody),
       });
 
       const data = await res.json().catch(() => ({}));
@@ -95,71 +133,144 @@ export default function AuthShell({
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Authentication failed");
       setLoading(false);
+      setKineticState("idle");
     }
   };
 
-  return (
-    <div className="layout-container flex min-h-[75vh] items-center justify-center py-12">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-border bg-surface shadow-lg md:grid-cols-2">
-        <div className="p-7 sm:p-10">
-          <h1 className="text-2xl font-extrabold text-foreground">
-            {mode === "login" ? t("loginTitle") : t("registerTitle")}
-          </h1>
-          <p className="mt-1.5 text-sm text-text-secondary">
-            {mode === "login" ? t("loginSubtitle") : t("registerSubtitle")}
-          </p>
+  const isRegister = activeMode === "register";
+  const formDir = locale === "ar" ? "rtl" : "ltr";
 
-          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
-            {mode === "register" ? (
-              <div>
-                <Label htmlFor="auth-name">{t("fullName")}</Label>
+  return (
+    <div className="layout-container flex min-h-[82vh] items-center justify-center py-10 md:py-14">
+      {/*
+        Unified Sliding Auth Shell:
+        - Explicit dir="ltr" on the outer 2-column track guarantees deterministic left/right sliding math.
+        - Left half = Register Form | Right half = Login Form.
+        - Sliding Hologram Overlay sits over Left half (x=0%) when in Login mode,
+          and glides smoothly to Right half (x=100%) when in Register mode!
+      */}
+      <div
+        dir="ltr"
+        className="relative grid w-full max-w-5xl overflow-hidden rounded-3xl border border-white/12 bg-[#0d111a] text-white shadow-2xl md:min-h-[620px] md:grid-cols-2"
+      >
+        {/* LEFT COLUMN (Desktop): REGISTER FORM */}
+        <div
+          dir={formDir}
+          className={cn(
+            "flex flex-col justify-center p-7 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-10 lg:p-12",
+            isRegister
+              ? "pointer-events-auto opacity-100 translate-x-0"
+              : "hidden md:flex md:pointer-events-none md:opacity-0 md:-translate-x-6",
+          )}
+        >
+          <div dir="ltr" className="mb-2 flex items-center gap-2 text-sm font-extrabold tracking-tight text-white">
+            <span>
+              ACE GEAR<span className="text-accent-primary">.</span>
+            </span>
+            <span className="text-[11px] font-medium text-white/45">STORE</span>
+          </div>
+
+          <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
+            {t("registerTitle")}
+          </h1>
+          <p className="mt-1.5 text-sm text-white/65">{t("registerSubtitle")}</p>
+
+          {/* Mobile Mode Switcher */}
+          <div className="mt-5 grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.03] p-1 text-xs font-bold md:hidden">
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              className="rounded-lg py-2 text-white/60 hover:text-white"
+            >
+              {t("loginBtn")}
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("register")}
+              className="rounded-lg bg-accent-primary py-2 text-white shadow"
+            >
+              {t("registerBtn")}
+            </button>
+          </div>
+
+          <form
+            onSubmit={(e) => submitAuth("register", e)}
+            className="mt-6 space-y-4"
+          >
+            <div>
+              <Label htmlFor="reg-name" className="text-white/85">
+                {t("fullName")}
+              </Label>
+              <div className="relative">
+                <FiUser className="pointer-events-none absolute start-3.5 top-1/2 mt-1 h-4 w-4 -translate-y-1/2 text-white/45" />
                 <Input
-                  id="auth-name"
+                  id="reg-name"
                   required
                   minLength={2}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  value={regName}
+                  onFocus={() => setKineticState("typing")}
+                  onBlur={() => setKineticState("idle")}
+                  onChange={(e) => setRegName(e.target.value)}
                   autoComplete="name"
+                  className="border-white/12 bg-white/[0.04] ps-10 text-white placeholder:text-white/35 focus:border-emerald-400"
                 />
               </div>
-            ) : null}
-
-            <div>
-              <Label htmlFor="auth-email">{t("email")}</Label>
-              <Input
-                id="auth-email"
-                type="email"
-                dir="ltr"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-              />
             </div>
 
             <div>
-              <Label htmlFor="auth-password">{t("password")}</Label>
+              <Label htmlFor="reg-email" className="text-white/85">
+                {t("email")}
+              </Label>
               <div className="relative">
+                <FiMail className="pointer-events-none absolute start-3.5 top-1/2 mt-1 h-4 w-4 -translate-y-1/2 text-white/45" />
                 <Input
-                  id="auth-password"
-                  type={showPass ? "text" : "password"}
+                  id="reg-email"
+                  type="email"
                   dir="ltr"
                   required
-                  minLength={mode === "register" ? 8 : 6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  autoComplete={
-                    mode === "register" ? "new-password" : "current-password"
+                  value={regEmail}
+                  onFocus={() => setKineticState("typing")}
+                  onBlur={() => setKineticState("idle")}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  autoComplete="email"
+                  placeholder="player@example.com"
+                  className="border-white/12 bg-white/[0.04] ps-10 text-white placeholder:text-white/35 focus:border-emerald-400"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="reg-password" className="text-white/85">
+                {t("password")}
+              </Label>
+              <div className="relative">
+                <FiLock className="pointer-events-none absolute start-3.5 top-1/2 mt-1 h-4 w-4 -translate-y-1/2 text-white/45" />
+                <Input
+                  id="reg-password"
+                  type={showRegPass ? "text" : "password"}
+                  dir="ltr"
+                  required
+                  minLength={8}
+                  value={regPassword}
+                  onFocus={() =>
+                    setKineticState(showRegPass ? "typing" : "password_secure")
                   }
-                  className="pe-10"
+                  onBlur={() => setKineticState("idle")}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  autoComplete="new-password"
+                  className="border-white/12 bg-white/[0.04] pe-10 ps-10 text-white focus:border-accent-primary"
                 />
                 <button
                   type="button"
-                  onClick={() => setShowPass((v) => !v)}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-foreground"
+                  onClick={() => {
+                    const next = !showRegPass;
+                    setShowRegPass(next);
+                    setKineticState(next ? "typing" : "password_secure");
+                  }}
+                  className="absolute end-3 top-1/2 mt-1 -translate-y-1/2 text-white/50 hover:text-white"
                   aria-label="Toggle password visibility"
                 >
-                  {showPass ? (
+                  {showRegPass ? (
                     <FiEyeOff className="h-4 w-4" />
                   ) : (
                     <FiEye className="h-4 w-4" />
@@ -168,63 +279,199 @@ export default function AuthShell({
               </div>
             </div>
 
-            <Button type="submit" size="lg" disabled={loading} className="w-full">
-              {loading
-                ? "..."
-                : mode === "login"
-                  ? t("loginBtn")
-                  : t("registerBtn")}
+            <Button
+              type="submit"
+              size="lg"
+              disabled={loading}
+              className="w-full shadow-[0_0_24px_rgba(255,90,38,0.35)]"
+            >
+              {loading ? "..." : t("registerBtn")}
             </Button>
           </form>
 
-          <div className="my-5 flex items-center gap-3 text-xs text-text-muted">
-            <span className="h-px flex-1 bg-border" />
+          <div className="my-5 flex items-center gap-3 text-xs text-white/45">
+            <span className="h-px flex-1 bg-white/10" />
             <span>{t("or")}</span>
-            <span className="h-px flex-1 bg-border" />
+            <span className="h-px flex-1 bg-white/10" />
           </div>
 
           <a
             href={`/api/auth/google?locale=${locale}`}
-            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-border-strong bg-background text-sm font-semibold text-foreground transition hover:border-foreground"
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.04] text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/10"
           >
             <FcGoogle className="h-5 w-5" />
             <span>{t("googleBtn")}</span>
           </a>
 
-          <p className="mt-6 text-center text-sm text-text-secondary">
-            {mode === "login" ? t("needAccount") : t("haveAccount")}{" "}
-            <Link
-              href={localePath(
-                locale,
-                mode === "login" ? "/register" : "/login",
-              )}
+          <p className="mt-6 text-center text-sm text-white/60">
+            {t("haveAccount")}{" "}
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
               className="font-bold text-accent-primary hover:underline"
             >
-              {mode === "login" ? t("registerBtn") : t("loginBtn")}
-            </Link>
+              {t("loginBtn")}
+            </button>
           </p>
         </div>
 
-        <div className="hidden flex-col justify-between bg-[#0a0b0e] p-10 text-white md:flex">
-          <span className="text-xl font-extrabold tracking-tight">
-            Ace Gear<span className="text-accent-primary">.</span>
-          </span>
-          <div className="space-y-3">
-            <div className="h-1 w-12 rounded-full bg-accent-primary" />
-            <h2 className="text-2xl font-extrabold leading-snug">
-              {locale === "en"
-                ? "Verified gear. Zero guesswork."
-                : "معدات أصلية مفحوصة. ثقة كاملة في كل صفقة."}
-            </h2>
-            <p className="text-sm text-[#a1a7b5]">
-              {locale === "en"
-                ? "Track orders, submit C2B sell requests privately, and manage returns from one dashboard."
-                : "تابع طلباتك، اعرض معداتك للبيع بسرية، وأدر المرتجعات من مكان واحد."}
-            </p>
+        {/* RIGHT COLUMN (Desktop): LOGIN FORM */}
+        <div
+          dir={formDir}
+          className={cn(
+            "flex flex-col justify-center p-7 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-10 lg:p-12",
+            !isRegister
+              ? "pointer-events-auto opacity-100 translate-x-0"
+              : "hidden md:flex md:pointer-events-none md:opacity-0 md:translate-x-6",
+          )}
+        >
+          <div dir="ltr" className="mb-2 flex items-center gap-2 text-sm font-extrabold tracking-tight text-white">
+            <span>
+              ACE GEAR<span className="text-accent-primary">.</span>
+            </span>
+            <span className="text-[11px] font-medium text-white/45">STORE</span>
           </div>
-          <span className="num-tabular text-xs text-[#6f7687]">
-            PADEL • TENNIS • COURT SHOES
-          </span>
+
+          <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
+            {t("loginTitle")}
+          </h1>
+          <p className="mt-1.5 text-sm text-white/65">{t("loginSubtitle")}</p>
+
+          {/* Mobile Mode Switcher */}
+          <div className="mt-5 grid grid-cols-2 rounded-xl border border-white/10 bg-white/[0.03] p-1 text-xs font-bold md:hidden">
+            <button
+              type="button"
+              onClick={() => switchMode("login")}
+              className="rounded-lg bg-accent-primary py-2 text-white shadow"
+            >
+              {t("loginBtn")}
+            </button>
+            <button
+              type="button"
+              onClick={() => switchMode("register")}
+              className="rounded-lg py-2 text-white/60 hover:text-white"
+            >
+              {t("registerBtn")}
+            </button>
+          </div>
+
+          <form
+            onSubmit={(e) => submitAuth("login", e)}
+            className="mt-6 space-y-4"
+          >
+            <div>
+              <Label htmlFor="login-email" className="text-white/85">
+                {t("email")}
+              </Label>
+              <div className="relative">
+                <FiMail className="pointer-events-none absolute start-3.5 top-1/2 mt-1 h-4 w-4 -translate-y-1/2 text-white/45" />
+                <Input
+                  id="login-email"
+                  type="email"
+                  dir="ltr"
+                  required
+                  value={loginEmail}
+                  onFocus={() => setKineticState("typing")}
+                  onBlur={() => setKineticState("idle")}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  autoComplete="email"
+                  placeholder="user@example.com"
+                  className="border-white/12 bg-white/[0.04] ps-10 text-white placeholder:text-white/35 focus:border-accent-padel"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="login-password" className="text-white/85">
+                {t("password")}
+              </Label>
+              <div className="relative">
+                <FiLock className="pointer-events-none absolute start-3.5 top-1/2 mt-1 h-4 w-4 -translate-y-1/2 text-white/45" />
+                <Input
+                  id="login-password"
+                  type={showLoginPass ? "text" : "password"}
+                  dir="ltr"
+                  required
+                  minLength={6}
+                  value={loginPassword}
+                  onFocus={() =>
+                    setKineticState(
+                      showLoginPass ? "typing" : "password_secure",
+                    )
+                  }
+                  onBlur={() => setKineticState("idle")}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  autoComplete="current-password"
+                  className="border-white/12 bg-white/[0.04] pe-10 ps-10 text-white focus:border-accent-primary"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !showLoginPass;
+                    setShowLoginPass(next);
+                    setKineticState(next ? "typing" : "password_secure");
+                  }}
+                  className="absolute end-3 top-1/2 mt-1 -translate-y-1/2 text-white/50 hover:text-white"
+                  aria-label="Toggle password visibility"
+                >
+                  {showLoginPass ? (
+                    <FiEyeOff className="h-4 w-4" />
+                  ) : (
+                    <FiEye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              size="lg"
+              disabled={loading}
+              className="w-full shadow-[0_0_24px_rgba(255,90,38,0.35)]"
+            >
+              {loading ? "..." : t("loginBtn")}
+            </Button>
+          </form>
+
+          <div className="my-5 flex items-center gap-3 text-xs text-white/45">
+            <span className="h-px flex-1 bg-white/10" />
+            <span>{t("or")}</span>
+            <span className="h-px flex-1 bg-white/10" />
+          </div>
+
+          <a
+            href={`/api/auth/google?locale=${locale}`}
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.04] text-sm font-semibold text-white transition hover:border-white/40 hover:bg-white/10"
+          >
+            <FcGoogle className="h-5 w-5" />
+            <span>{t("googleBtn")}</span>
+          </a>
+
+          <p className="mt-6 text-center text-sm text-white/60">
+            {t("needAccount")}{" "}
+            <button
+              type="button"
+              onClick={() => switchMode("register")}
+              className="font-bold text-accent-primary hover:underline"
+            >
+              {t("registerBtn")}
+            </button>
+          </p>
+        </div>
+
+        {/* SLIDING HOLOGRAPHIC OVERLAY PANEL (Desktop: glides smoothly 0% <-> 100%) */}
+        <div
+          className={cn(
+            "pointer-events-auto absolute inset-y-0 left-0 z-20 hidden w-1/2 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:block",
+            isRegister ? "translate-x-full" : "translate-x-0",
+          )}
+        >
+          <AuthKineticStage
+            state={kineticState}
+            mode={activeMode}
+            locale={locale}
+            onToggleMode={() => switchMode(isRegister ? "login" : "register")}
+          />
         </div>
       </div>
     </div>

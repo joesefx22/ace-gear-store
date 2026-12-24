@@ -4,13 +4,25 @@ import type { CollectionBeforeChangeHook, CollectionConfig } from "payload";
 
 import { isAdmin } from "@/cms/collections/base-fields";
 
+/**
+ * Acquires pg_advisory_xact_lock on the ACTIVE Payload transaction handle so the lock
+ * stays held until Payload's INSERT INTO users commits (eliminates first-admin race).
+ */
 const ensureFirstUserIsAdmin: CollectionBeforeChangeHook = async ({ data, operation, req }) => {
   if (operation !== "create" || !data) return data;
-  await req.payload.db.drizzle.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(918273645)`);
-    const result = await tx.execute(sql`SELECT COUNT(*)::int AS c FROM users`);
-    if (Number((result.rows?.[0] as { c: number })?.c ?? 0) === 0) data.roles = ["admin"];
-  });
+
+  const dbAny = req.payload.db as any;
+  const txHandle =
+    req.transactionID !== undefined && req.transactionID !== null
+      ? (dbAny.sessions?.[req.transactionID]?.db ?? dbAny.drizzle)
+      : dbAny.drizzle;
+
+  await txHandle.execute(sql`SELECT pg_advisory_xact_lock(918273645)`);
+  const result = await txHandle.execute(sql`SELECT COUNT(*)::int AS c FROM users`);
+  if (Number((result.rows?.[0] as { c: number })?.c ?? 0) === 0) {
+    data.roles = ["admin"];
+  }
+
   return data;
 };
 
