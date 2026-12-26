@@ -31,6 +31,7 @@ import {
 } from "@/lib/core/money";
 import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/core/rate-limit";
 import { checkoutRequestSchema, formatZodError } from "@/lib/core/validation";
+import { allocateInstaPayDiscountMinor } from "@/lib/payments/instapay-unique";
 import { enqueueOutboxEvent } from "@/lib/payments/ledger";
 import { getShippingProvider } from "@/lib/shipping";
 
@@ -309,6 +310,17 @@ export async function POST(req: Request) {
       payload as any,
       req,
       async (txReq, tx) => {
+        const instapayDiscountMinor =
+          paymentMethod === "instapay"
+            ? await allocateInstaPayDiscountMinor(tx, totals.totalMinor)
+            : 0n;
+        const finalTotals = computeOrderTotals({
+          items: pricingLines,
+          shippingFeeMinor: rateQuote.feeMinor,
+          discountMinor: instapayDiscountMinor,
+          taxMinor: 0n,
+        });
+
         const order = await payload.create({
           collection: "orders",
           overrideAccess: true,
@@ -328,11 +340,11 @@ export async function POST(req: Request) {
             customerEmail: customerEmail ?? user?.email ?? undefined,
             shippingAddressSnapshot: addressSnapshot,
             items: orderItemsInput,
-            subtotalMinor: toSafePaymobCents(totals.subtotalMinor),
-            shippingFeeMinor: toSafePaymobCents(totals.shippingFeeMinor),
-            discountMinor: toSafePaymobCents(totals.discountMinor),
-            taxMinor: toSafePaymobCents(totals.taxMinor),
-            totalMinor: toSafePaymobCents(totals.totalMinor),
+            subtotalMinor: toSafePaymobCents(finalTotals.subtotalMinor),
+            shippingFeeMinor: toSafePaymobCents(finalTotals.shippingFeeMinor),
+            discountMinor: toSafePaymobCents(finalTotals.discountMinor),
+            taxMinor: toSafePaymobCents(finalTotals.taxMinor),
+            totalMinor: toSafePaymobCents(finalTotals.totalMinor),
           } as any,
         });
 
@@ -354,7 +366,7 @@ export async function POST(req: Request) {
             ${orderId},
             ${paymentMethod},
             ${paymentMethod === "cod" ? "unpaid" : "pending"},
-            ${totals.totalMinor.toString()}::bigint,
+            ${finalTotals.totalMinor.toString()}::bigint,
             0,
             0,
             'EGP',
@@ -378,10 +390,10 @@ export async function POST(req: Request) {
         await enqueueOutboxEvent(tx, "order.created", {
           orderId,
           paymentMethod,
-          totalMinor: serializeMinor(totals.totalMinor),
+          totalMinor: serializeMinor(finalTotals.totalMinor),
         });
 
-        return { orderId };
+        return { orderId, finalTotals };
       },
     );
 
@@ -389,9 +401,10 @@ export async function POST(req: Request) {
       {
         orderId: outcome.orderId,
         paymentMethod,
-        subtotalMinor: serializeMinor(totals.subtotalMinor),
-        shippingFeeMinor: serializeMinor(totals.shippingFeeMinor),
-        totalMinor: serializeMinor(totals.totalMinor),
+        subtotalMinor: serializeMinor(outcome.finalTotals.subtotalMinor),
+        shippingFeeMinor: serializeMinor(outcome.finalTotals.shippingFeeMinor),
+        discountMinor: serializeMinor(outcome.finalTotals.discountMinor),
+        totalMinor: serializeMinor(outcome.finalTotals.totalMinor),
         reservationExpiresAt: expiresAt.toISOString(),
         ...(guestAccess ? { guestAccessToken: guestAccess.rawToken } : {}),
       },

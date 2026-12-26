@@ -29,6 +29,7 @@ import {
 import { checkRateLimit, getClientIp, RATE_LIMITS } from "@/lib/core/rate-limit";
 import { formatZodError, quickOrderRequestSchema } from "@/lib/core/validation";
 import { buildStoreOrderWhatsAppLink } from "@/lib/core/whatsapp";
+import { allocateInstaPayDiscountMinor } from "@/lib/payments/instapay-unique";
 import { enqueueOutboxEvent } from "@/lib/payments/ledger";
 import { getShippingProvider } from "@/lib/shipping";
 
@@ -198,10 +199,20 @@ export async function POST(req: Request) {
       Date.now() + RESERVATION_TTL_MINUTES[input.paymentMethod] * 60 * 1000,
     );
 
-    const { orderId } = await withPayloadTransaction(
+    const { orderId, finalTotals } = await withPayloadTransaction(
       payload as any,
       req,
       async (txReq, tx) => {
+        const instapayDiscountMinor =
+          input.paymentMethod === "instapay"
+            ? await allocateInstaPayDiscountMinor(tx, totals.totalMinor)
+            : 0n;
+        const finalTotals = computeOrderTotals({
+          items: [{ unitPriceMinor, quantity: input.quantity }],
+          shippingFeeMinor: quote.feeMinor,
+          discountMinor: instapayDiscountMinor,
+        });
+
         const order = await payload.create({
           collection: "orders",
           overrideAccess: true,
@@ -231,11 +242,11 @@ export async function POST(req: Request) {
                 lineTotalMinor: toSafePaymobCents(lineTotalMinor),
               },
             ],
-            subtotalMinor: toSafePaymobCents(totals.subtotalMinor),
-            shippingFeeMinor: toSafePaymobCents(totals.shippingFeeMinor),
-            discountMinor: 0,
+            subtotalMinor: toSafePaymobCents(finalTotals.subtotalMinor),
+            shippingFeeMinor: toSafePaymobCents(finalTotals.shippingFeeMinor),
+            discountMinor: toSafePaymobCents(finalTotals.discountMinor),
             taxMinor: 0,
-            totalMinor: toSafePaymobCents(totals.totalMinor),
+            totalMinor: toSafePaymobCents(finalTotals.totalMinor),
           } as any,
         });
 
@@ -250,7 +261,7 @@ export async function POST(req: Request) {
             ${newOrderId},
             ${input.paymentMethod},
             ${input.paymentMethod === "cod" ? "unpaid" : "pending"},
-            ${totals.totalMinor.toString()}::bigint,
+            ${finalTotals.totalMinor.toString()}::bigint,
             0,
             0,
             'EGP',
@@ -276,17 +287,17 @@ export async function POST(req: Request) {
         await enqueueOutboxEvent(tx, "order.quick_created", {
           orderId: newOrderId,
           paymentMethod: input.paymentMethod,
-          totalMinor: serializeMinor(totals.totalMinor),
+          totalMinor: serializeMinor(finalTotals.totalMinor),
         });
 
-        return { orderId: newOrderId };
+        return { orderId: newOrderId, finalTotals };
       },
     );
 
     const displayTitle = input.locale === "en" ? snapshot.titleEn : snapshot.titleAr;
     const whatsappUrl = buildStoreOrderWhatsAppLink({
       orderId,
-      totalMinor: totals.totalMinor,
+      totalMinor: finalTotals.totalMinor,
       productTitle: displayTitle,
       variantLabel,
       locale: input.locale,
@@ -297,9 +308,10 @@ export async function POST(req: Request) {
         orderId,
         productTitle: displayTitle,
         variantLabel,
-        subtotalMinor: serializeMinor(totals.subtotalMinor),
-        shippingFeeMinor: serializeMinor(totals.shippingFeeMinor),
-        totalMinor: serializeMinor(totals.totalMinor),
+        subtotalMinor: serializeMinor(finalTotals.subtotalMinor),
+        shippingFeeMinor: serializeMinor(finalTotals.shippingFeeMinor),
+        discountMinor: serializeMinor(finalTotals.discountMinor),
+        totalMinor: serializeMinor(finalTotals.totalMinor),
         whatsappUrl,
         ...(guestAccess ? { guestAccessToken: guestAccess.rawToken } : {}),
       },
