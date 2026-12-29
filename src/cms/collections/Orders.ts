@@ -24,6 +24,7 @@ export const Orders: CollectionOverride = ({ defaultCollection }) => ({
   admin: {
     ...(defaultCollection.admin ?? {}),
     group: "الطلبات",
+    hidden: true,
     useAsTitle: "customerName",
     defaultColumns: [
       "id",

@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import ProductCard from "@/features/catalog/product-card";
 import BentoCta from "@/features/home/bento-cta";
@@ -17,7 +17,7 @@ import {
 import { resolveSupportedLocale } from "@/lib/intl/request";
 import { generateJsonLdHome } from "@/lib/seo/jsonld";
 
-export const revalidate = 60;
+export const revalidate = 3600;
 
 export default async function HomePage({
   params,
@@ -26,6 +26,7 @@ export default async function HomePage({
 }) {
   const { locale: rawLocale } = await params;
   const locale = resolveSupportedLocale(rawLocale);
+  setRequestLocale(locale);
 
   const [settings, sportCounts, newArrivals, brands, tArrivals] =
     await Promise.all([

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
 import Label from "@/components/ui/label";
-import { parseMinorUnits } from "@/lib/core/money";
+import { formatMinorToMajorDecimal, parseMinorUnits } from "@/lib/core/money";
 
 export default function InstaPayUpload({
   orderId,
@@ -23,7 +23,7 @@ export default function InstaPayUpload({
   const [transferRef, setTransferRef] = useState("");
   const [senderHandle, setSenderHandle] = useState("");
   const [amountEGP, setAmountEGP] = useState(() =>
-    (parseMinorUnits(expectedTotalMinor) / 100n).toString(),
+    formatMinorToMajorDecimal(parseMinorUnits(expectedTotalMinor)),
   );
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -112,7 +112,7 @@ export default function InstaPayUpload({
           <Input
             id="ip-amt"
             type="number"
-            min="1"
+            min="0.01"
             step="0.01"
             dir="ltr"
             required

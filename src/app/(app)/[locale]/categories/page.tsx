@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import ShopPageLayout from "@/features/catalog/shop-page-layout";
 import { queryBrands, queryCatalogProducts } from "@/lib/dal/queries";
@@ -15,6 +15,7 @@ export default async function CategoriesPage({
 }) {
   const { locale: rawLocale } = await params;
   const locale = resolveSupportedLocale(rawLocale);
+  setRequestLocale(locale);
   const filters = await searchParams;
   const page = Math.max(1, Number(filters.page) || 1);
 

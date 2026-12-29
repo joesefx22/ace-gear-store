@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaPhoneAlt, FaWhatsapp } from "react-icons/fa";
 
 import { formatMoney, parseMinorUnits } from "@/lib/core/money";
@@ -43,18 +43,17 @@ export function OrderView() {
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const reload = () => {
+  const reload = useCallback(() => {
     if (!orderId) return;
     fetch(`/api/orders/${orderId}?depth=0`, { credentials: "include" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => setOrder(data ?? null))
       .catch(() => null);
-  };
+  }, [orderId]);
 
   useEffect(() => {
     reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [orderId]);
+  }, [reload]);
 
   if (!orderId || !order) return null;
 

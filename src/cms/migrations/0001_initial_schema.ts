@@ -7,11 +7,11 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
     CREATE OR REPLACE FUNCTION normalize_arabic_base(input TEXT)
     RETURNS TEXT LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-      SELECT trim(regexp_replace(translate(regexp_replace(lower(COALESCE(input, '')), '[\\u064B-\\u065F\\u0670\\u0640]', '', 'g'), 'Ã˜Â£Ã˜Â¥Ã˜Â¢Ã™â€°', 'Ã˜Â§Ã˜Â§Ã˜Â§Ã™Å '), '[[:space:]]+', ' ', 'g'));
+      SELECT trim(regexp_replace(translate(regexp_replace(lower(COALESCE(input, '')), '[\\u064B-\\u065F\\u0670\\u0640]', '', 'g'), 'أإآى', 'اااي'), '[[:space:]]+', ' ', 'g'));
     $$;
     CREATE OR REPLACE FUNCTION normalize_arabic_alt(input TEXT)
     RETURNS TEXT LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-      SELECT replace(normalize_arabic_base(input), 'Ã˜Â©', 'Ã™â€¡');
+      SELECT replace(normalize_arabic_base(input), 'ة', 'ه');
     $$;
   `);
 

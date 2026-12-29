@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
 
 import type { Metadata } from "next";
 
@@ -34,6 +35,7 @@ export default async function CategorySlugPage({
 }: RouteProps) {
   const resolved = await params;
   const locale = resolveSupportedLocale(resolved.locale);
+  setRequestLocale(locale);
   const slug = await getDecodedSlug(Promise.resolve({ slug: resolved.slug }));
   const filters = await searchParams;
   const page = Math.max(1, Number(filters.page) || 1);

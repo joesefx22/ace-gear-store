@@ -53,11 +53,12 @@ const buildRemotePatterns = (): RemotePattern[] => {
 
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://connect.facebook.net https://analytics.tiktok.com https://va.vercel-scripts.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.gstatic.com https://www.googletagmanager.com https://connect.facebook.net https://analytics.tiktok.com https://va.vercel-scripts.com",
+  "worker-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "connect-src 'self' https: wss:",
+  "connect-src 'self' https: https://www.gstatic.com wss:",
   "frame-src 'self' https://accept.paymob.com https://accept.paymobsolutions.com https://www.google.com",
   "media-src 'self' https: blob:",
   "object-src 'none'",

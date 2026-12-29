@@ -4,7 +4,7 @@ import { isAdmin } from "@/cms/collections/base-fields";
 
 export const Refunds: CollectionConfig = {
   slug: "refunds",
-  admin: { useAsTitle: "id", group: "الطلبات", defaultColumns: ["id", "order", "amountMinor", "reason", "status", "createdAt"] },
+  admin: { hidden: true, useAsTitle: "id", group: "الطلبات", defaultColumns: ["id", "order", "amountMinor", "reason", "status", "createdAt"] },
   access: {
     read: ({ req }) => (!req.user ? false : isAdmin({ req }) ? true : { customer: { equals: req.user.id } }),
     create: () => false, update: () => false, delete: () => false, admin: isAdmin,

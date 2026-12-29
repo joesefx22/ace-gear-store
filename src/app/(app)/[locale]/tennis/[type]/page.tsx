@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import ShopPageLayout from "@/features/catalog/shop-page-layout";
 import { PRODUCT_TYPES, type ProductTypeCode } from "@/lib/core/constants";
@@ -16,6 +16,7 @@ export default async function TennisTypePage({
 }) {
   const resolved = await params;
   const locale = resolveSupportedLocale(resolved.locale);
+  setRequestLocale(locale);
   if (!(PRODUCT_TYPES as readonly string[]).includes(resolved.type)) notFound();
   const typeCode = resolved.type as ProductTypeCode;
 

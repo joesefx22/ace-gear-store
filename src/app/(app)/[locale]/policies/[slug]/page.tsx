@@ -1,14 +1,21 @@
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import RichText from "@/components/ui/rich-text";
+import { SUPPORTED_LOCALES } from "@/lib/core/constants";
 import { querySiteSettings } from "@/lib/dal/queries";
 import { resolveSupportedLocale } from "@/lib/intl/request";
 
 const ALLOWED_POLICIES = ["privacy", "terms", "returns"] as const;
 type PolicySlug = (typeof ALLOWED_POLICIES)[number];
 
-export const revalidate = 300;
+export const revalidate = 3600;
+
+export function generateStaticParams(): Array<{ locale: string; slug: string }> {
+  return SUPPORTED_LOCALES.flatMap((locale) =>
+    ALLOWED_POLICIES.map((slug) => ({ locale, slug })),
+  );
+}
 
 export default async function PolicyPage({
   params,
@@ -17,6 +24,7 @@ export default async function PolicyPage({
 }) {
   const resolved = await params;
   const locale = resolveSupportedLocale(resolved.locale);
+  setRequestLocale(locale);
   if (!(ALLOWED_POLICIES as readonly string[]).includes(resolved.slug)) {
     notFound();
   }

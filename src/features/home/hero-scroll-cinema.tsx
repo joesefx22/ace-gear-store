@@ -28,42 +28,42 @@ type CinemaAct = {
   end: number;
   ctaLabel: string;
   ctaHref: string;
-  specs: Array<{ value: string; label: string }>;
+  metrics: Array<{ value: string; label: string }>;
 };
 
 const HERO_ACTS: CinemaAct[] = [
   {
     id: 0,
-    key: "arrival",
-    label: "01 Arrival",
-    eyebrow: "PRO COURT EQUIPMENT",
-    titleTop: "ENGINEERED",
-    titleAccent: "FOR THE COURT.",
+    key: "ignition",
+    label: "01 IGNITION",
+    eyebrow: "ACT 01 // EXPLOSIVE DEBUT",
+    titleTop: "POWER ISN'T LUCK.",
+    titleAccent: "IT'S PRECISION.",
     subtitle:
-      "Tour-grade padel rackets, precision tennis frames, and court footwear built for decisive play.",
-    accentHex: "#00B8FF",
+      "Tour-grade sports engineering emerging from raw energy. Inspected, authenticated, and tuned for decisive play.",
+    accentHex: "#FF5A26",
     glowBg:
-      "radial-gradient(circle at 72% 45%, rgba(0,184,255,0.22) 0%, rgba(255,90,38,0.12) 45%, transparent 70%)",
+      "radial-gradient(circle at 65% 45%, rgba(255,90,38,0.22) 0%, rgba(0,184,255,0.1) 45%, transparent 70%)",
     image: "/images/hero/act-1-padel.webp",
     start: 0.0,
     end: 0.18,
-    ctaLabel: "Shop Now",
-    ctaHref: "/categories",
-    specs: [
-      { value: "12K", label: "CARBON WEAVE" },
-      { value: "365g", label: "PRO BALANCE" },
-      { value: "38mm", label: "TOUR PROFILE" },
+    ctaLabel: "Shop Padel",
+    ctaHref: "/padel",
+    metrics: [
+      { value: "0° → 180°", label: "ROTATION MATRIX" },
+      { value: "12K CARBON", label: "RAW IMPACT" },
+      { value: "0.04s", label: "BURST RESPONSE" },
     ],
   },
   {
     id: 1,
-    key: "padel",
-    label: "02 Padel",
+    key: "shatter",
+    label: "02 SHATTER",
     eyebrow: "ACT 02 // PADEL ANATOMY",
     titleTop: "CARBON LAYERS.",
-    titleAccent: "PURE POWER.",
+    titleAccent: "PURE IMPACT.",
     subtitle:
-      "Exploded multi-density EVA Pro core wrapped in raw 12K carbon faces for explosive sweet-spot energy transfer.",
+      "Exploded multi-density EVA Pro core wrapped in raw 12K carbon faces, shattering barriers at impact.",
     accentHex: "#00B8FF",
     glowBg:
       "radial-gradient(circle at 55% 48%, rgba(0,184,255,0.26) 0%, transparent 68%)",
@@ -72,19 +72,19 @@ const HERO_ACTS: CinemaAct[] = [
     end: 0.38,
     ctaLabel: "Explore Padel",
     ctaHref: "/padel",
-    specs: [
-      { value: "12K CARBON", label: "OUTER FACE" },
-      { value: "EVA PRO", label: "INNER CORE" },
-      { value: "DIAMOND", label: "HIGH BALANCE" },
+    metrics: [
+      { value: "180° → 360°", label: "FULL SPIN" },
+      { value: "365g", label: "PRO BALANCE" },
+      { value: "38mm", label: "TOUR PROFILE" },
     ],
   },
   {
     id: 2,
     key: "tennis",
-    label: "03 Tennis",
-    eyebrow: "ACT 03 // KINETIC SHIFT",
+    label: "03 IMPACT",
+    eyebrow: "ACT 03 // SONIC IMPACT",
     titleTop: "SPIN & CONTROL",
-    titleAccent: "AT IMPACT.",
+    titleAccent: "AT 195 KM/H.",
     subtitle:
       "Aerodynamic tour tennis frames tuned for whip-fast swing speed, crisp string bite, and baseline stability.",
     accentHex: "#FF5A26",
@@ -95,17 +95,17 @@ const HERO_ACTS: CinemaAct[] = [
     end: 0.58,
     ctaLabel: "Explore Tennis",
     ctaHref: "/tennis",
-    specs: [
-      { value: "305g", label: "TOUR UNSTRUNG" },
-      { value: "98 in²", label: "PRECISION HEAD" },
-      { value: "16×19", label: "OPEN SPIN PATTERN" },
+    metrics: [
+      { value: "195 KM/H", label: "BALL VELOCITY" },
+      { value: "305g", label: "UNSTRUNG TOUR" },
+      { value: "16×19", label: "SPIN MATRIX" },
     ],
   },
   {
     id: 3,
     key: "shoes",
-    label: "04 Footwork",
-    eyebrow: "ACT 04 // COURT FOOTWORK",
+    label: "04 LANDING",
+    eyebrow: "ACT 04 // SEISMIC LANDING",
     titleTop: "LOCKED GRIP.",
     titleAccent: "ZERO SLIP.",
     subtitle:
@@ -118,16 +118,16 @@ const HERO_ACTS: CinemaAct[] = [
     end: 0.78,
     ctaLabel: "Explore Court Shoes",
     ctaHref: "/shoes",
-    specs: [
-      { value: "HERRINGBONE", label: "COURT OUTSOLE" },
-      { value: "360° LOCK", label: "LATERAL CAGE" },
+    metrics: [
+      { value: "360° LOCK", label: "GRIP MATRIX" },
+      { value: "HERRINGBONE", label: "TRACTION" },
       { value: "PRO FOAM", label: "HEEL CUSHION" },
     ],
   },
   {
     id: 4,
     key: "arsenal",
-    label: "05 Arsenal",
+    label: "05 ARSENAL",
     eyebrow: "ACT 05 // THE COMPLETE ARSENAL",
     titleTop: "ONE COURT.",
     titleAccent: "EVERY WEAPON.",
@@ -141,10 +141,10 @@ const HERO_ACTS: CinemaAct[] = [
     end: 1.0,
     ctaLabel: "Browse Full Store",
     ctaHref: "/categories",
-    specs: [
-      { value: "PADEL", label: "RACKETS & BAGS" },
-      { value: "TENNIS", label: "TOUR FRAMES" },
-      { value: "FOOTWEAR", label: "ALL-COURT SHOES" },
+    metrics: [
+      { value: "ALL SPORTS", label: "CURATED" },
+      { value: "100% VERIFIED", label: "AUTHENTIC" },
+      { value: "NEXT DAY", label: "CAIRO HUB" },
     ],
   },
 ];
@@ -174,30 +174,13 @@ export default function HeroScrollCinema({
   const [progress, setProgress] = useState(0);
   const [framesReady, setFramesReady] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
-  const [autoDetectedVideo, setAutoDetectedVideo] = useState<string | null>(null);
 
   const resolvedFramesBase = framesBaseUrl || publicEnv.HERO_FRAMES_BASE_URL;
   const resolvedFramesCount = framesCount ?? publicEnv.HERO_FRAMES_COUNT;
-  const configuredVideoUrl = videoUrl || publicEnv.HERO_VIDEO_URL;
-  const resolvedVideoUrl = configuredVideoUrl || autoDetectedVideo;
+  const resolvedVideoUrl = videoUrl || publicEnv.HERO_VIDEO_URL;
   const useFrameSequence = Boolean(resolvedFramesBase && resolvedFramesCount > 0);
   const useDirectVideo = !useFrameSequence && Boolean(resolvedVideoUrl);
 
-  // Silently detect public/hero-cinema/hero.mp4 on client without causing SSR mismatch
-  useEffect(() => {
-    if (useFrameSequence || configuredVideoUrl) return;
-    let active = true;
-    fetch("/hero-cinema/hero.mp4", { method: "HEAD" })
-      .then((res) => {
-        if (active && res.ok) setAutoDetectedVideo("/hero-cinema/hero.mp4");
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [useFrameSequence, configuredVideoUrl]);
-
-  // Mode A: Progressive WebP Frame Sequence Loader (60fps Canvas scrubbing)
   useEffect(() => {
     if (!useFrameSequence || !resolvedFramesBase || resolvedFramesCount <= 0) {
       return;
@@ -238,7 +221,6 @@ export default function HeroScrollCinema({
     };
   }, [useFrameSequence, resolvedFramesBase, resolvedFramesCount]);
 
-  // Sticky Scroll Progress Tracker + Smooth Video/Canvas Scrubbing Loop
   useEffect(() => {
     const updateRawProgress = () => {
       const el = containerRef.current;
@@ -268,7 +250,6 @@ export default function HeroScrollCinema({
         setProgress((prev) => (Math.abs(prev - p) > 0.001 ? p : prev));
       }
 
-      // Mode A: Paint scrubbed WebP frame on canvas
       if (
         useFrameSequence &&
         canvasRef.current &&
@@ -317,7 +298,6 @@ export default function HeroScrollCinema({
         }
       }
 
-      // Mode B: Scrub MP4 video smoothly with scroll position
       if (
         useDirectVideo &&
         videoRef.current &&
@@ -395,6 +375,8 @@ export default function HeroScrollCinema({
     };
   };
 
+  const dynamicAngle = Math.min(360, Math.round(progress * 420));
+
   return (
     <section
       ref={containerRef}
@@ -403,7 +385,6 @@ export default function HeroScrollCinema({
       className="relative w-full bg-[#07090D] text-[#F7F7F5]"
       style={{ height: "480vh" }}
     >
-      {/* PINNED FULL-VIEWPORT STICKY STAGE: stays locked until scroll finishes 100% */}
       <div
         className="flex w-full flex-col justify-between overflow-hidden bg-[#07090D]"
         style={{
@@ -413,7 +394,6 @@ export default function HeroScrollCinema({
           minHeight: "620px",
         }}
       >
-        {/* LAYER 1: VISUAL CINEMA (Canvas Frames OR Scrubbed MP4 OR 5 Studio Keyframes) */}
         <div className="pointer-events-none absolute inset-0">
           <div
             className="absolute inset-0 transition-all duration-700"
@@ -446,7 +426,6 @@ export default function HeroScrollCinema({
             />
           ) : null}
 
-          {/* Instant High-Res Studio Keyframe Cinema (active until video/frames are loaded) */}
           {(!useFrameSequence || !framesReady) &&
           (!useDirectVideo || !videoReady) ? (
             <div className="absolute inset-0">
@@ -476,12 +455,13 @@ export default function HeroScrollCinema({
             </div>
           ) : null}
 
-          {/* Editorial contrast vignette for crisp English UI */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(90deg, rgba(7,9,13,0.90) 0%, rgba(7,9,13,0.62) 38%, rgba(7,9,13,0.12) 68%, rgba(7,9,13,0.42) 100%)",
+                progress < 0.15
+                  ? "linear-gradient(90deg, rgba(7,9,13,0.92) 0%, rgba(7,9,13,0.65) 40%, rgba(7,9,13,0.1) 75%, rgba(7,9,13,0.45) 100%)"
+                  : "linear-gradient(90deg, rgba(7,9,13,0.72) 0%, rgba(7,9,13,0.4) 40%, rgba(7,9,13,0.05) 75%, rgba(7,9,13,0.3) 100%)",
             }}
           />
           <div
@@ -493,7 +473,6 @@ export default function HeroScrollCinema({
           />
         </div>
 
-        {/* LAYER 2: TOP CHAPTER BADGE + SKIP BUTTON */}
         <div className="layout-container relative z-20 flex items-center justify-between pt-20 sm:pt-22">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-white/12 bg-[#0E131D]/80 px-3.5 py-1.5 text-[11px] font-bold tracking-widest text-white/85 backdrop-blur-md">
             <span
@@ -504,6 +483,8 @@ export default function HeroScrollCinema({
               }}
             />
             <span className="num-tabular uppercase">{activeAct.eyebrow}</span>
+            <span className="text-white/30">|</span>
+            <span className="num-tabular uppercase text-accent-primary">ROTATION {dynamicAngle}°</span>
           </div>
 
           <button
@@ -516,7 +497,6 @@ export default function HeroScrollCinema({
           </button>
         </div>
 
-        {/* LAYER 3: INTERACTIVE ACT CONTENT */}
         <div className="layout-container relative z-20 my-auto grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           <div className="flex flex-col items-start gap-5 lg:col-span-6">
             <h1 className="text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-6xl">
@@ -590,19 +570,19 @@ export default function HeroScrollCinema({
             ) : (
               <div className="flex flex-col gap-5 pt-1">
                 <div className="grid grid-cols-3 gap-2.5 sm:max-w-md">
-                  {activeAct.specs.map((sp) => (
+                  {activeAct.metrics.map((m) => (
                     <div
-                      key={sp.label}
+                      key={m.label}
                       className="ace-glass-hud rounded-xl px-3 py-2.5 text-start"
                     >
                       <div
                         className="num-tabular text-xs font-extrabold sm:text-sm"
                         style={{ color: activeAct.accentHex }}
                       >
-                        {sp.value}
+                        {m.value}
                       </div>
                       <div className="num-tabular mt-0.5 text-[10px] font-semibold tracking-wider text-white/65">
-                        {sp.label}
+                        {m.label}
                       </div>
                     </div>
                   ))}
@@ -626,7 +606,6 @@ export default function HeroScrollCinema({
           </div>
         </div>
 
-        {/* LAYER 4: BOTTOM CHAPTER STEPPER & SCROLL PROGRESS */}
         <div className="layout-container relative z-20 pb-6 sm:pb-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-1.5 rounded-full border border-white/10 bg-[#0E131D]/80 p-1.5 backdrop-blur-md">

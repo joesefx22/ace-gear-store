@@ -16,6 +16,7 @@ import AuthKineticStage, {
   type AuthKineticState,
 } from "@/features/auth/auth-kinetic-stage";
 import { cn, localePath } from "@/lib/core/util";
+import { notifyAuthChanged } from "@/lib/providers/ecommerce";
 
 function setVisualAuthCookie(): void {
   if (typeof document === "undefined") return;
@@ -116,14 +117,24 @@ export default function AuthShell({
       try {
         const storedCartId = window.localStorage.getItem("cart");
         if (storedCartId && /^\d+$/.test(storedCartId)) {
-          await fetch("/api/cart/merge", {
+          const mergeRes = await fetch("/api/cart/merge", {
             method: "POST",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ guestCartId: Number(storedCartId) }),
           });
+          if (mergeRes.ok) {
+            const merged = (await mergeRes.json()) as { cartId?: number | null };
+            if (merged.cartId) {
+              window.localStorage.setItem("cart", String(merged.cartId));
+            } else {
+              window.localStorage.removeItem("cart");
+            }
+          }
         }
       } catch {}
+
+      notifyAuthChanged();
 
       const isAdmin =
         Array.isArray(data?.user?.roles) && data.user.roles.includes("admin");

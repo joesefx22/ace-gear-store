@@ -1,6 +1,5 @@
 "use client";
 
-import { useCart } from "@payloadcms/plugin-ecommerce/client/react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
@@ -17,11 +16,12 @@ import CheckoutSummary from "@/features/checkout/checkout-summary";
 import OrderSuccess from "@/features/checkout/order-success";
 import { multiplyMinorByQty, parseMinorUnits } from "@/lib/core/money";
 import { localePath, postJson } from "@/lib/core/util";
+import { useStoreCart } from "@/lib/providers/ecommerce";
 
 export default function CheckoutView({ locale }: { locale: SupportedLocale }) {
   const t = useTranslations("checkout");
   const tCart = useTranslations("cart");
-  const { cart, clearCart } = useCart();
+  const { cart, clearCart } = useStoreCart();
 
   const [rates, setRates] = useState<ShippingRateOption[]>([]);
   const [liveShippingFeeMinor, setLiveShippingFeeMinor] = useState<bigint>(0n);

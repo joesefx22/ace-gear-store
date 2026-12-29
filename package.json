@@ -1,7 +1,7 @@
 {
     "name":  "ace-gear-store",
     "version":  "2.2.2",
-    "description":  "Ace Gear Store â€” Bilingual Padel \u0026 Tennis Equipment E-commerce",
+    "description":  "Ace Gear Store — Bilingual Padel & Tennis Equipment E-commerce",
     "license":  "UNLICENSED",
     "private":  true,
     "type":  "module",
@@ -15,7 +15,7 @@
                     "typecheck":  "tsc --noEmit",
                     "lint":  "eslint .",
                     "lint:fix":  "eslint . --fix",
-                    "check":  "pnpm typecheck \u0026\u0026 pnpm lint",
+                    "check":  "pnpm typecheck && pnpm lint",
                     "payload":  "cross-env NODE_OPTIONS=--conditions=react-server payload",
                     "db:migrate":  "cross-env NODE_OPTIONS=--conditions=react-server payload migrate",
                     "db:migrate:create":  "cross-env NODE_OPTIONS=--conditions=react-server payload migrate:create",
@@ -32,7 +32,7 @@
                     "test:watch":  "vitest",
                     "test:coverage":  "vitest run --coverage",
                     "test:e2e":  "playwright test",
-                    "reinstall":  "rm -rf tsconfig.tsbuildinfo .next node_modules pnpm-lock.yaml \u0026\u0026 pnpm install"
+                    "reinstall":  "rm -rf tsconfig.tsbuildinfo .next node_modules pnpm-lock.yaml && pnpm install"
                 },
     "dependencies":  {
                          "@payloadcms/admin-bar":  "3.88.0",

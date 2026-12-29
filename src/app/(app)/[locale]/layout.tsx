@@ -1,5 +1,6 @@
 import { Cairo, Space_Grotesk } from "next/font/google";
 import { notFound } from "next/navigation";
+import { setRequestLocale } from "next-intl/server";
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -77,6 +78,7 @@ export default async function LocaleLayout({
 }) {
   const { locale: rawLocale } = await params;
   const locale = assertLocale(rawLocale);
+  setRequestLocale(locale);
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   let settings: any = null;

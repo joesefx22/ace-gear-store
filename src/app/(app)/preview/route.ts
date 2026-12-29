@@ -39,5 +39,9 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   draft.enable();
+  const productPreviewMatch = /^\/(ar|en)\/product\/(.+)$/.exec(path);
+  if (productPreviewMatch) {
+    redirect(`/${productPreviewMatch[1]}/preview/product/${productPreviewMatch[2]}`);
+  }
   redirect(path);
 }

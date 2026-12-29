@@ -21,7 +21,7 @@ const SELL_STATUS_FLOW: Record<string, readonly string[]> = {
 
 export const SellRequest: CollectionConfig = {
   slug: "sell-requests",
-  admin: { useAsTitle: "title", group: "الطلبات", defaultColumns: ["title", "customer", "askingPriceMinor", "offeredPriceMinor", "status", "createdAt"] },
+  admin: { hidden: true, useAsTitle: "title", group: "الطلبات", defaultColumns: ["title", "customer", "askingPriceMinor", "offeredPriceMinor", "status", "createdAt"] },
   access: {
     read: ({ req }) => (!req.user ? false : isAdmin({ req }) ? true : { customer: { equals: req.user.id } }),
     create: () => false, update: isAdmin, delete: () => false, admin: isAdmin,

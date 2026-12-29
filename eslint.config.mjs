@@ -35,6 +35,7 @@ export default [
       "@typescript-eslint/ban-ts-comment": "warn",
       "@typescript-eslint/no-empty-object-type": "warn",
       "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-unused-vars": "off",
 
       "unused-imports/no-unused-imports": "warn",
       "unused-imports/no-unused-vars": [

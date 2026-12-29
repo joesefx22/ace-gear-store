@@ -12,6 +12,18 @@ type PayloadWithDb = Payload & {
   };
 };
 
+function resolveSessionTx(
+  payload: PayloadWithDb,
+  txId: string | number | null | undefined,
+): DbTx {
+  if (txId === undefined || txId === null) {
+    return payload.db.drizzle;
+  }
+  const sessions = payload.db.sessions;
+  const session = sessions?.[txId] ?? sessions?.[String(txId)];
+  return session?.db ?? payload.db.drizzle;
+}
+
 /**
  * Runs a callback inside ONE PostgreSQL transaction managed by Payload's session system.
  * Passes BOTH `txReq` (carrying `transactionID` & `payload`) AND the exact transactional
@@ -24,7 +36,8 @@ export async function withPayloadTransaction<T>(
 ): Promise<T> {
   const existingTxId = (reqInput as Partial<PayloadRequest> | undefined)?.transactionID;
   if (existingTxId !== undefined && existingTxId !== null) {
-    const resolvedExistingTxId = await existingTxId; const existingTx = (payload.db as any).sessions?.[resolvedExistingTxId]?.db ?? payload.db.drizzle;
+    const resolvedExistingTxId = await existingTxId;
+    const existingTx = resolveSessionTx(payload, resolvedExistingTxId);
     const reqObj = {
       ...(reqInput && typeof reqInput === "object" && !(reqInput instanceof Request)
         ? reqInput
@@ -36,29 +49,27 @@ export async function withPayloadTransaction<T>(
   }
 
   const txId = await payload.db.beginTransaction?.();
+  const resolvedTxId = txId !== undefined && txId !== null ? await txId : null;
   const txReq: PayloadRequest = {
     ...(reqInput && typeof reqInput === "object" && !(reqInput instanceof Request)
       ? reqInput
       : {}),
     ...(reqInput instanceof Request ? { headers: reqInput.headers } : {}),
     payload,
-    ...(txId !== undefined && txId !== null ? { transactionID: txId } : {}),
+    ...(resolvedTxId !== null ? { transactionID: resolvedTxId } : {}),
   } as PayloadRequest;
 
-  const txHandle: DbTx =
-    txId !== undefined && txId !== null
-      ? (payload.db.sessions?.[String(await txId)] ?? (payload.db as any).sessions?.[await (txId as any)]?.db ?? payload.db.drizzle)
-      : payload.db.drizzle;
+  const txHandle: DbTx = resolveSessionTx(payload, resolvedTxId);
 
   try {
     const result = await fn(txReq, txHandle);
-    if (txId !== undefined && txId !== null) {
-      await payload.db.commitTransaction?.(txId);
+    if (resolvedTxId !== null) {
+      await payload.db.commitTransaction?.(resolvedTxId);
     }
     return result;
   } catch (err) {
-    if (txId !== undefined && txId !== null) {
-      await payload.db.rollbackTransaction?.(txId).catch(() => undefined);
+    if (resolvedTxId !== null) {
+      await payload.db.rollbackTransaction?.(resolvedTxId).catch(() => undefined);
     }
     throw err;
   }

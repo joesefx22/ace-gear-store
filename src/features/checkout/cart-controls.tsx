@@ -1,10 +1,10 @@
 "use client";
 
-import { useCart } from "@payloadcms/plugin-ecommerce/client/react";
 import { useTranslations } from "next-intl";
 import { FiMinus, FiPlus, FiShoppingBag, FiTrash2 } from "react-icons/fi";
 
 import { computeAvailableFromQuad } from "@/lib/core/adapter";
+import { useStoreCart } from "@/lib/providers/ecommerce";
 
 export function OpenCartButton({
   quantity,
@@ -33,7 +33,7 @@ export function OpenCartButton({
 
 export function CartQuantityControls({ item }: { item: any }) {
   const t = useTranslations("cart");
-  const { incrementItem, decrementItem, removeItem, isLoading } = useCart();
+  const { incrementItem, decrementItem, removeItem, isLoading } = useStoreCart();
   const itemId = item?.id;
 
   const target =

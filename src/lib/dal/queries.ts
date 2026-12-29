@@ -74,7 +74,7 @@ export const querySiteSettings = cache(async (locale: SupportedLocale = "ar") =>
     },
     [`site-settings-${locale}`],
     {
-      revalidate: 300,
+      revalidate: 3600,
       tags: [safeRevalidateTag(CACHE_TAGS.SITE_SETTINGS), safeRevalidateTag(CACHE_TAGS.BOOTSTRAP)],
     },
   )();
@@ -95,7 +95,7 @@ export const queryBrands = cache(async (locale: SupportedLocale = "ar"): Promise
       return res.docs.map(toBrandDTO).filter((b): b is BrandDTO => b !== null);
     },
     [`brands-${locale}`],
-    { revalidate: 300, tags: [safeRevalidateTag(CACHE_TAGS.BOOTSTRAP)] },
+    { revalidate: 3600, tags: [safeRevalidateTag(CACHE_TAGS.BOOTSTRAP)] },
   )();
 });
 
@@ -115,7 +115,7 @@ export const queryCategories = cache(async (locale: SupportedLocale = "ar") => {
       return res.docs;
     },
     [`categories-${locale}`],
-    { revalidate: 300, tags: [safeRevalidateTag(CACHE_TAGS.BOOTSTRAP)] },
+    { revalidate: 3600, tags: [safeRevalidateTag(CACHE_TAGS.BOOTSTRAP)] },
   )();
 });
 
@@ -135,7 +135,7 @@ export async function queryCategoryBySlug(slug: string, locale: SupportedLocale)
     },
     [`category-${locale}-${slug}`],
     {
-      revalidate: 120,
+      revalidate: 3600,
       tags: [safeRevalidateTag(CACHE_TAGS.category(slug)), safeRevalidateTag(CACHE_TAGS.BOOTSTRAP)],
     },
   )();
@@ -161,7 +161,7 @@ export async function queryHomeNewArrivals(
       return hydrateProductCards(payload, res.docs);
     },
     [`home-arrivals-${locale}-${safeLimit}`],
-    { revalidate: 60, tags: [safeRevalidateTag(CACHE_TAGS.PRODUCTS_LIST)] },
+    { revalidate: 3600, tags: [safeRevalidateTag(CACHE_TAGS.PRODUCTS_LIST)] },
   )();
 }
 
@@ -188,8 +188,31 @@ export async function querySportCounts(): Promise<{
       };
     },
     ["sport-counts"],
-    { revalidate: 120, tags: [safeRevalidateTag(CACHE_TAGS.PRODUCTS_LIST)] },
+    { revalidate: 3600, tags: [safeRevalidateTag(CACHE_TAGS.PRODUCTS_LIST)] },
   )();
+}
+
+export async function queryTopPublishedProductSlugs(
+  limit = 50,
+): Promise<string[]> {
+  const safeLimit = Math.min(Math.max(1, limit), 200);
+  try {
+    const payload = await getDbPayload();
+    const res = await payload.find({
+      collection: "products",
+      depth: 0,
+      limit: safeLimit,
+      pagination: false,
+      sort: "-updatedAt",
+      where: { _status: { equals: "published" } },
+      select: { slug: true } as any,
+    });
+    return res.docs
+      .map((doc: any) => String(doc?.slug ?? "").trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
 }
 
 export type CatalogFilterInput = {
@@ -207,16 +230,30 @@ export type CatalogFilterInput = {
   limit?: number;
 };
 
-export async function queryCatalogProducts(
+async function executeCatalogProductsQuery(
   input: CatalogFilterInput,
+  page: number,
+  limit: number,
 ): Promise<{ products: ProductCardDTO[]; totalCount: number; totalPages: number }> {
   const payload = await getDbPayload();
-  const page = Math.max(1, Math.floor(Number(input.page) || 1));
-  const limit = Math.min(Math.max(1, Math.floor(Number(input.limit) || 12)), 48);
 
   const andConditions: any[] = [{ _status: { equals: "published" } }];
   if (input.categorySlug && input.categorySlug !== "/") {
-    const cat = await queryCategoryBySlug(input.categorySlug, input.locale);
+    const catRes = await payload.find({
+      collection: "categories",
+      locale: input.locale,
+      depth: 0,
+      limit: 1,
+      pagination: false,
+      where: {
+        and: [
+          { slug: { equals: input.categorySlug } },
+          { _status: { equals: "published" } },
+        ],
+      },
+      select: { id: true } as any,
+    });
+    const cat = catRes.docs[0];
     if (!cat) return { products: [], totalCount: 0, totalPages: 0 };
     andConditions.push({ categories: { in: [cat.id] } });
   }
@@ -312,15 +349,59 @@ export async function queryCatalogProducts(
   return { products, totalCount: res.totalDocs, totalPages: res.totalPages };
 }
 
+export async function queryCatalogProducts(
+  input: CatalogFilterInput,
+): Promise<{ products: ProductCardDTO[]; totalCount: number; totalPages: number }> {
+  const page = Math.max(1, Math.floor(Number(input.page) || 1));
+  const limit = Math.min(Math.max(1, Math.floor(Number(input.limit) || 12)), 48);
+
+  const isUnfilteredFirstPage =
+    page === 1 &&
+    !input.brand?.trim() &&
+    !input.condition?.trim() &&
+    !input.minPriceMinor?.trim() &&
+    !input.maxPriceMinor?.trim() &&
+    !input.q?.trim() &&
+    (!input.sort || input.sort === "newest");
+
+  if (isUnfilteredFirstPage) {
+    const categoryKey = input.categorySlug?.trim() || "";
+    const sportKey = input.sport?.trim() || "";
+    const typeKey = input.type?.trim() || "";
+    const tags = [safeRevalidateTag(CACHE_TAGS.PRODUCTS_LIST)];
+    if (categoryKey && categoryKey !== "/") {
+      tags.push(safeRevalidateTag(CACHE_TAGS.category(categoryKey)));
+    }
+
+    return unstable_cache(
+      () => executeCatalogProductsQuery(input, page, limit),
+      [
+        "catalog-default",
+        input.locale,
+        categoryKey,
+        sportKey,
+        typeKey,
+        String(limit),
+      ],
+      { revalidate: 3600, tags },
+    )();
+  }
+
+  return executeCatalogProductsQuery(input, page, limit);
+}
+
 export async function queryProductBySlug(
   slug: string,
   locale: SupportedLocale,
+  options?: { draft?: boolean },
 ): Promise<ProductDetailDTO | null> {
   let isDraft = false;
-  try {
-    isDraft = (await draftMode()).isEnabled;
-  } catch {
-    isDraft = false;
+  if (options?.draft) {
+    try {
+      isDraft = (await draftMode()).isEnabled;
+    } catch {
+      isDraft = false;
+    }
   }
 
   const fetchDoc = async (): Promise<ProductDetailDTO | null> => {
@@ -470,7 +551,7 @@ export async function queryProductBySlug(
 
   if (isDraft) return fetchDoc();
   return unstable_cache(fetchDoc, [`product-${locale}-${slug}`], {
-    revalidate: 60,
+    revalidate: 3600,
     tags: [safeRevalidateTag(CACHE_TAGS.product(slug)), safeRevalidateTag(CACHE_TAGS.PRODUCTS_LIST)],
   })();
 }

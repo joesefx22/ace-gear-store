@@ -23,6 +23,7 @@ const RETURN_STATUS_FLOW: Record<string, readonly string[]> = {
 export const ReturnRequest: CollectionConfig = {
   slug: "return-requests",
   admin: {
+    hidden: true,
     useAsTitle: "id",
     group: "الطلبات",
     defaultColumns: ["id", "order", "customer", "status", "createdAt"],

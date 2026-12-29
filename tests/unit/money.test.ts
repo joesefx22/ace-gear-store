@@ -6,6 +6,7 @@ import {
   computeCumulativeDelta,
   computeDiscountPercent,
   computeOrderTotals,
+  formatMinorToMajorDecimal,
   formatMoney,
   multiplyMinorByQty,
   parseMinorUnits,
@@ -79,5 +80,16 @@ describe("BIGINT minor-units money arithmetic (EGP piastres)", () => {
     const ar = formatMoney(1150000n, "ar-EG");
     expect(en).toContain("11,500");
     expect(ar.length).toBeGreaterThan(4);
+  });
+
+  it("formats minor units to exact 2-decimal EGP strings for InstaPay without truncating piasters", () => {
+    expect(formatMinorToMajorDecimal(49987n)).toBe("499.87");
+    expect(formatMinorToMajorDecimal(50000n)).toBe("500.00");
+    expect(formatMinorToMajorDecimal(49905n)).toBe("499.05");
+    expect(formatMinorToMajorDecimal(1n)).toBe("0.01");
+    expect(formatMinorToMajorDecimal(0n)).toBe("0.00");
+    expect(formatMinorToMajorDecimal(123456789012345n)).toBe("1234567890123.45");
+    expect(formatMinorToMajorDecimal(-49987n)).toBe("-499.87");
+    expect(toMinorFromMajorString(formatMinorToMajorDecimal(49987n))).toBe(49987n);
   });
 });

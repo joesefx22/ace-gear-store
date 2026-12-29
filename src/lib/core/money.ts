@@ -178,6 +178,15 @@ export function serializeMinorNullable(amount: MinorAmount | null | undefined): 
   return amount === null || amount === undefined ? null : amount.toString();
 }
 
+export function formatMinorToMajorDecimal(amountMinor: MinorAmount): string {
+  const isNegative = amountMinor < 0n;
+  const abs = isNegative ? -amountMinor : amountMinor;
+  const whole = abs / MINOR_PER_MAJOR;
+  const frac = abs % MINOR_PER_MAJOR;
+  const sign = isNegative && abs !== 0n ? "-" : "";
+  return `${sign}${whole.toString()}.${frac.toString().padStart(2, "0")}`;
+}
+
 export function toSafePaymobCents(amount: MinorAmount): number {
   if (amount < 0n) {
     throw new MoneyError("NEGATIVE_AMOUNT_NOT_ALLOWED", "Paymob amount cannot be negative");

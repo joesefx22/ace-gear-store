@@ -1,6 +1,5 @@
 "use client";
 
-import { useCart } from "@payloadcms/plugin-ecommerce/client/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -17,6 +16,7 @@ import {
 import { getCartTotalQuantity } from "@/lib/core/adapter";
 import { multiplyMinorByQty, parseMinorUnits } from "@/lib/core/money";
 import { cn, localePath, resolveMediaUrl } from "@/lib/core/util";
+import { useStoreCart } from "@/lib/providers/ecommerce";
 
 export const CART_OPEN_EVENT = "ace:cart-open";
 
@@ -28,7 +28,7 @@ export function openCart(): void {
 
 export default function CartDrawer({ locale }: { locale: SupportedLocale }) {
   const t = useTranslations("cart");
-  const { cart } = useCart();
+  const { cart } = useStoreCart();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 

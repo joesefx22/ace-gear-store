@@ -45,6 +45,9 @@ export const publicEnv = {
 
   SELL_FORM_URL: (process.env.NEXT_PUBLIC_SELL_FORM_URL || "").trim(),
   CUSTOM_FORM_URL: (process.env.NEXT_PUBLIC_CUSTOM_FORM_URL || "").trim(),
+  OPS_DASHBOARD_URL:
+    (process.env.NEXT_PUBLIC_OPS_DASHBOARD_URL || "").trim() ||
+    "https://ai-commerce-os-core-api.vercel.app/dashboard",
 
   PAYMENT_INSTRUCTIONS: (
     process.env.NEXT_PUBLIC_PAYMENT_INSTRUCTIONS ||

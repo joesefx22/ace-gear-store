@@ -4,7 +4,7 @@ import { adminOnlyAccess, isAdmin } from "@/cms/collections/base-fields";
 
 export const Shipments: CollectionConfig = {
   slug: "shipments",
-  admin: { useAsTitle: "trackingNumber", group: "الطلبات", defaultColumns: ["order", "provider", "trackingNumber", "status", "codExpectedMinor", "codCollectedMinor", "codSettledMinor"] },
+  admin: { hidden: true, useAsTitle: "trackingNumber", group: "الطلبات", defaultColumns: ["order", "provider", "trackingNumber", "status", "codExpectedMinor", "codCollectedMinor", "codSettledMinor"] },
   access: { ...adminOnlyAccess, delete: () => false },
   fields: [
     { name: "order", type: "relationship", relationTo: "orders", required: true, index: true },

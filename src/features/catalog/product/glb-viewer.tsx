@@ -364,7 +364,6 @@ export default function GlbViewer({
       sceneRef.current = null;
       controlsRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, accentHex]);
 
   const hotspots = useMemo(

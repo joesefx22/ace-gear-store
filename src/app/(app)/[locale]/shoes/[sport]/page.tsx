@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import ShopPageLayout from "@/features/catalog/shop-page-layout";
 import { localePath } from "@/lib/core/util";
@@ -15,6 +15,7 @@ export default async function ShoesSportPage({
 }) {
   const resolved = await params;
   const locale = resolveSupportedLocale(resolved.locale);
+  setRequestLocale(locale);
   if (resolved.sport !== "padel" && resolved.sport !== "tennis") notFound();
 
   const filters = await searchParams;

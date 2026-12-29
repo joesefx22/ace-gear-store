@@ -8,6 +8,7 @@ import { FiLogOut } from "react-icons/fi";
 import type { SupportedLocale } from "@/lib/core/constants";
 
 import { cn, localePath } from "@/lib/core/util";
+import { notifyAuthLoggedOut } from "@/lib/providers/ecommerce";
 
 export default function AccountNav({ locale }: { locale: SupportedLocale }) {
   const tAcc = useTranslations("account");
@@ -29,6 +30,7 @@ export default function AccountNav({ locale }: { locale: SupportedLocale }) {
       method: "POST",
       credentials: "include",
     }).catch(() => null);
+    notifyAuthLoggedOut();
     router.push(localePath(locale, "/"));
     router.refresh();
   };

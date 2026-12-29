@@ -4,7 +4,7 @@ import { isAdmin } from "@/cms/collections/base-fields";
 
 export const InstaPayProofs: CollectionConfig = {
   slug: "instapay-proofs",
-  admin: { useAsTitle: "transferReference", group: "الطلبات", defaultColumns: ["order", "transferReference", "claimedAmountMinor", "status", "bankStatementRef", "createdAt"] },
+  admin: { hidden: true, useAsTitle: "transferReference", group: "الطلبات", defaultColumns: ["order", "transferReference", "claimedAmountMinor", "status", "bankStatementRef", "createdAt"] },
   access: {
     read: ({ req }) => (!req.user ? false : isAdmin({ req }) ? true : { customer: { equals: req.user.id } }),
     create: () => false, update: () => false, delete: () => false, admin: isAdmin,

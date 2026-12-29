@@ -7,17 +7,21 @@ import { publicEnv } from "@/lib/env/public";
 const stripToDigits = (v: string | undefined): string => (v ?? "").replace(/\D/g, "");
 const truthy = (v: string | undefined): boolean => v === "true" || v === "1";
 
+const defaultPoolMax = (): number =>
+  process.env.VERCEL === "1" || process.env.NODE_ENV === "production" ? 2 : 10;
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
     DATABASE_SSL: z.enum(["true", "false", "1", "0"]).optional(),
     DATABASE_SSL_REJECT_UNAUTHORIZED: z.enum(["true", "false", "1", "0"]).optional(),
-    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(50).optional(),
 
     PAYLOAD_SECRET: z.string().min(32, "PAYLOAD_SECRET must be at least 32 characters"),
     PREVIEW_SECRET: z.string().default(""),
     CRON_SECRET: z.string().default(""),
+    REVALIDATE_SECRET: z.string().default(""),
 
     BLOB_TOKEN: z.string().default(""),
     BUCKET_PREFIX: z.string().default("ace_gear_store"),
@@ -111,6 +115,7 @@ export type ServerEnv = {
   PAYLOAD_SECRET: string;
   PREVIEW_SECRET: string;
   CRON_SECRET: string;
+  REVALIDATE_SECRET: string;
   BLOB_TOKEN: string;
   BUCKET_PREFIX: string;
   PRIVATE_STORAGE_BUCKET: string;
@@ -170,10 +175,13 @@ export function getServerEnv(): ServerEnv {
         DATABASE_URL: process.env.DATABASE_URL || "",
         DATABASE_SSL: process.env.DATABASE_SSL as "true" | "false" | "1" | "0" | undefined,
         DATABASE_SSL_REJECT_UNAUTHORIZED: process.env.DATABASE_SSL_REJECT_UNAUTHORIZED as "true" | "false" | "1" | "0" | undefined,
-        DATABASE_POOL_MAX: Number(process.env.DATABASE_POOL_MAX || 10),
+        DATABASE_POOL_MAX: process.env.DATABASE_POOL_MAX?.trim()
+          ? Number(process.env.DATABASE_POOL_MAX)
+          : defaultPoolMax(),
         PAYLOAD_SECRET: process.env.PAYLOAD_SECRET || "",
         PREVIEW_SECRET: process.env.PREVIEW_SECRET || "",
         CRON_SECRET: process.env.CRON_SECRET || "",
+        REVALIDATE_SECRET: process.env.REVALIDATE_SECRET || "",
         BLOB_TOKEN: process.env.BLOB_TOKEN || "",
         BUCKET_PREFIX: process.env.BUCKET_PREFIX || "ace_gear_store",
         PRIVATE_STORAGE_BUCKET: process.env.PRIVATE_STORAGE_BUCKET || "",
@@ -223,12 +231,15 @@ export function getServerEnv(): ServerEnv {
         ? truthy(raw.DATABASE_SSL_REJECT_UNAUTHORIZED)
         : false,
     DATABASE_POOL_MAX:
-      Number.isFinite(raw.DATABASE_POOL_MAX) && raw.DATABASE_POOL_MAX > 0
+      raw.DATABASE_POOL_MAX !== undefined &&
+      Number.isFinite(raw.DATABASE_POOL_MAX) &&
+      raw.DATABASE_POOL_MAX > 0
         ? raw.DATABASE_POOL_MAX
-        : 10,
+        : defaultPoolMax(),
     PAYLOAD_SECRET: raw.PAYLOAD_SECRET,
     PREVIEW_SECRET: raw.PREVIEW_SECRET,
     CRON_SECRET: raw.CRON_SECRET,
+    REVALIDATE_SECRET: raw.REVALIDATE_SECRET,
     BLOB_TOKEN: raw.BLOB_TOKEN,
     BUCKET_PREFIX: raw.BUCKET_PREFIX,
     PRIVATE_STORAGE_BUCKET: raw.PRIVATE_STORAGE_BUCKET,

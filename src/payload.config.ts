@@ -105,7 +105,7 @@ export default buildConfig({
   },
   localization: {
     locales: [
-      { label: "Ã˜Â§Ã™â€žÃ˜Â¹Ã˜Â±Ã˜Â¨Ã™Å Ã˜Â©", code: "ar", rtl: true },
+      { label: "العربية", code: "ar", rtl: true },
       { label: "English", code: "en" },
     ],
     defaultLocale: "ar",
@@ -141,7 +141,14 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: serverEnv.DATABASE_URL,
-      max: serverEnv.DATABASE_POOL_MAX, keepAlive: true, idleTimeoutMillis: 20000, connectionTimeoutMillis: 30000,
+      max: process.env.DATABASE_POOL_MAX?.trim()
+        ? serverEnv.DATABASE_POOL_MAX
+        : process.env.VERCEL === "1" || serverEnv.NODE_ENV === "production"
+          ? 2
+          : serverEnv.DATABASE_POOL_MAX,
+      keepAlive: true,
+      idleTimeoutMillis: 20000,
+      connectionTimeoutMillis: 30000,
       ssl: serverEnv.DATABASE_SSL ? { rejectUnauthorized: serverEnv.DATABASE_SSL_REJECT_UNAUTHORIZED } : false,
     },
     push: false,

@@ -1,6 +1,5 @@
 "use client";
 
-import { useCart } from "@payloadcms/plugin-ecommerce/client/react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { FiShoppingBag } from "react-icons/fi";
@@ -11,6 +10,7 @@ import type { SupportedLocale } from "@/lib/core/constants";
 import Button from "@/components/ui/button";
 import { openCart } from "@/features/checkout/cart-drawer";
 import { cn } from "@/lib/core/util";
+import { useStoreCart } from "@/lib/providers/ecommerce";
 
 export default function AddToCart({
   productId,
@@ -28,7 +28,8 @@ export default function AddToCart({
   className?: string;
 }) {
   const t = useTranslations("product");
-  const { addItem, cart, isLoading } = useCart();
+  const { addItem, cart, isLoading, isActive, activate, refreshCart } =
+    useStoreCart();
   const [pending, setPending] = useState(false);
 
   const existingQty = useMemo(() => {
@@ -78,24 +79,19 @@ export default function AddToCart({
         }
       }
 
-      try {
-        await addItem({
-          product: productId,
-          variant: variantId ?? undefined,
-        });
-      } catch (pluginErr) {
-        // Fallback if EcommerceProvider hasn't hydrated the newly bootstrapped guest cart ID yet
-        if (!bootstrappedCartId) throw pluginErr;
-        const getRes = await fetch(`/api/carts/${bootstrappedCartId}?depth=0`, {
+      const patchCartDirectly = async (targetCartId: number) => {
+        const getRes = await fetch(`/api/carts/${targetCartId}?depth=0`, {
           credentials: "include",
           cache: "no-store",
         });
-        if (!getRes.ok) throw pluginErr;
+        if (!getRes.ok) throw new Error("Failed to read cart");
         const currentCart = (await getRes.json()) as { items?: any[] };
         const items = Array.isArray(currentCart.items)
           ? currentCart.items.map((it: any) => ({
               product:
-                typeof it.product === "object" ? Number(it.product.id) : Number(it.product),
+                typeof it.product === "object"
+                  ? Number(it.product.id)
+                  : Number(it.product),
               ...(it.variant
                 ? {
                     variant:
@@ -126,14 +122,33 @@ export default function AddToCart({
           });
         }
 
-        const patchRes = await fetch(`/api/carts/${bootstrappedCartId}`, {
+        const patchRes = await fetch(`/api/carts/${targetCartId}`, {
           method: "PATCH",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ items }),
         });
-        if (!patchRes.ok) throw pluginErr;
-        window.dispatchEvent(new Event("storage"));
+        if (!patchRes.ok) throw new Error("Failed to update cart");
+      };
+
+      // If EcommerceProvider is already hydrated with this cart, use its addItem action;
+      // otherwise write directly to the bootstrapped cart and lazily activate the provider.
+      if (isActive && cart?.id) {
+        try {
+          await addItem({
+            product: productId,
+            variant: variantId ?? undefined,
+          });
+        } catch (pluginErr) {
+          if (!bootstrappedCartId) throw pluginErr;
+          await patchCartDirectly(bootstrappedCartId);
+          await refreshCart();
+        }
+      } else if (bootstrappedCartId) {
+        await patchCartDirectly(bootstrappedCartId);
+        activate(true);
+      } else {
+        throw new Error("Could not initialize cart");
       }
 
       toast.success(t("addedToCart"));
